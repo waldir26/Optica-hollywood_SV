@@ -6,6 +6,7 @@ import Home from './pages/Home';
 import Catalog from './pages/Catalog';
 import Promotions from './pages/Promotions';
 import Optometrist from './pages/Optometrist';
+import Location from './pages/Location';
 
 function PublicLayout() {
   return (
@@ -37,7 +38,7 @@ export default function App() {
             <Route path="/catalogo" element={<Catalog />} />
             <Route path="/promociones" element={<Promotions />} />
             <Route path="/optometrista" element={<Optometrist />} />
-            <Route path="/local" element={<PagePlaceholder title="Nuestro Local" />} />
+            <Route path="/local" element={<Location />} />
           </Route>
           <Route path="/admin/*" element={<PagePlaceholder title="Panel Administrador" />} />
         </Routes>
