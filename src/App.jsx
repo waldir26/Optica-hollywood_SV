@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import Navbar from './components/Navbar';
 import MobileDock from './components/MobileDock';
+import Home from './pages/Home';
 
 function PublicLayout() {
   return (
@@ -29,7 +30,7 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route element={<PublicLayout />}>
-            <Route path="/" element={<PagePlaceholder title="Inicio" />} />
+            <Route path="/" element={<Home />} />
             <Route path="/catalogo" element={<PagePlaceholder title="Catálogo" />} />
             <Route path="/promociones" element={<PagePlaceholder title="Promociones" />} />
             <Route path="/optometrista" element={<PagePlaceholder title="Optometrista" />} />
