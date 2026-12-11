@@ -92,13 +92,15 @@
     font-weight: 600;
 }
 
+/* Desplegable personalizado de marcas */
 .catalog-brand-filter {
-    display: flex;
-    align-items: center;
+    position: relative;
     flex-shrink: 0;
+    min-width: 210px;
 }
 
-.catalog-select {
+.catalog-select-trigger {
+    width: 100%;
     min-height: 40px;
     padding: 8px 16px;
     border-radius: var(--radius-pill);
@@ -107,13 +109,67 @@
     color: var(--text-primary);
     font-size: 0.88rem;
     font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
     cursor: pointer;
-    outline: none;
-    transition: border-color 180ms ease;
+    transition: border-color 180ms ease, background-color 180ms ease;
 }
 
-.catalog-select:focus {
+.catalog-select-trigger.is-open {
     border-color: var(--gold-accent);
+}
+
+.catalog-select-chevron {
+    color: var(--text-secondary);
+    flex-shrink: 0;
+    transition: transform 200ms var(--ease-out), color 180ms ease;
+}
+
+.catalog-select-trigger.is-open .catalog-select-chevron {
+    transform: rotate(180deg);
+    color: var(--gold-accent);
+}
+
+.catalog-select-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    z-index: 30;
+    list-style: none;
+    padding: 6px;
+    border-radius: 18px;
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-md);
+    max-height: 260px;
+    overflow-y: auto;
+}
+
+.catalog-select-option {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 0.88rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.catalog-select-option.is-selected {
+    background-color: var(--gold-soft);
+    color: var(--gold-accent);
+    font-weight: 600;
 }
 
 /* Grid de productos */
@@ -281,6 +337,15 @@
         color: var(--gold-accent);
     }
 
+    .catalog-select-trigger:hover {
+        border-color: var(--gold-accent);
+    }
+
+    .catalog-select-option:not(.is-selected):hover {
+        background-color: var(--gold-soft);
+        color: var(--gold-accent);
+    }
+
     .product-card:hover {
         transform: translateY(-4px);
         border-color: var(--gold-accent);
@@ -330,10 +395,7 @@
 
     .catalog-brand-filter {
         width: 100%;
-    }
-
-    .catalog-select {
-        width: 100%;
+        min-width: 0;
     }
 
     .catalog-grid {

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { MessageCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { MessageCircle, ChevronDown, ChevronUp, Check } from 'lucide-react';
 import { buildWhatsAppLink } from '../config/siteConfig';
 import '../styles/Catalog.css';
 
@@ -74,11 +74,40 @@ export default function Catalog() {
   const [selectedCategory, setSelectedCategory] = useState('Todos');
   const [selectedBrand, setSelectedBrand] = useState('Todas');
   const [showAll, setShowAll] = useState(false);
+  const [isBrandMenuOpen, setIsBrandMenuOpen] = useState(false);
+  const brandDropdownRef = useRef(null);
 
   const brands = useMemo(() => {
     const unique = Array.from(new Set(FALLBACK_PRODUCTS.map((p) => p.marca)));
     return ['Todas', ...unique];
   }, []);
+
+  useEffect(() => {
+    if (!isBrandMenuOpen) return;
+
+    const handleClickOutside = (event) => {
+      if (
+        brandDropdownRef.current &&
+        !brandDropdownRef.current.contains(event.target)
+      ) {
+        setIsBrandMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setIsBrandMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isBrandMenuOpen]);
 
   const filteredProducts = useMemo(() => {
     return FALLBACK_PRODUCTS.filter((item) => {
@@ -104,6 +133,7 @@ export default function Catalog() {
   const handleBrandChange = (brand) => {
     setSelectedBrand(brand);
     setShowAll(false);
+    setIsBrandMenuOpen(false);
   };
 
   return (
@@ -136,19 +166,53 @@ export default function Catalog() {
             ))}
           </div>
 
-          <div className="catalog-brand-filter">
-            <select
-              aria-label="Filtrar por marca"
-              className="catalog-select"
-              value={selectedBrand}
-              onChange={(e) => handleBrandChange(e.target.value)}
+          <div className="catalog-brand-filter" ref={brandDropdownRef}>
+            <button
+              type="button"
+              className={`catalog-select-trigger ${
+                isBrandMenuOpen ? 'is-open' : ''
+              }`}
+              aria-haspopup="listbox"
+              aria-expanded={isBrandMenuOpen}
+              onClick={() => setIsBrandMenuOpen((prev) => !prev)}
             >
-              {brands.map((brand) => (
-                <option key={brand} value={brand}>
-                  {brand === 'Todas' ? 'Todas las marcas' : brand}
-                </option>
-              ))}
-            </select>
+              <span>
+                {selectedBrand === 'Todas' ? 'Todas las marcas' : selectedBrand}
+              </span>
+              <ChevronDown
+                size={16}
+                strokeWidth={2}
+                className="catalog-select-chevron"
+              />
+            </button>
+
+            {isBrandMenuOpen && (
+              <ul
+                className="catalog-select-menu"
+                role="listbox"
+                aria-label="Filtrar por marca"
+              >
+                {brands.map((brand) => {
+                  const isSelected = selectedBrand === brand;
+                  return (
+                    <li key={brand} role="option" aria-selected={isSelected}>
+                      <button
+                        type="button"
+                        className={`catalog-select-option ${
+                          isSelected ? 'is-selected' : ''
+                        }`}
+                        onClick={() => handleBrandChange(brand)}
+                      >
+                        <span>
+                          {brand === 'Todas' ? 'Todas las marcas' : brand}
+                        </span>
+                        {isSelected && <Check size={15} strokeWidth={2.2} />}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
         </div>
 
