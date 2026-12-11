@@ -1,27 +1,18 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
+import Navbar from './components/Navbar';
 
 function HomePlaceholder() {
-  const { theme, toggleTheme } = useTheme();
   return (
-    <div className="container" style={{ paddingTop: '48px' }}>
-      <h1>Hollywood Óptica</h1>
-      <p style={{ color: 'var(--text-secondary)', margin: '12px 0 24px' }}>
-        Base lista. Tema actual: <strong>{theme}</strong>
-      </p>
-      <button
-        onClick={toggleTheme}
-        style={{
-          padding: '10px 18px',
-          background: 'var(--gold-accent)',
-          color: '#fff',
-          borderRadius: '8px',
-          fontWeight: 600,
-        }}
-      >
-        Cambiar a modo {theme === 'light' ? 'oscuro' : 'claro'}
-      </button>
-    </div>
+    <>
+      <Navbar />
+      <main id="inicio" className="container" style={{ paddingTop: '48px' }}>
+        <h1>Hollywood Óptica</h1>
+        <p style={{ color: 'var(--text-secondary)', marginTop: '12px' }}>
+          Navbar flotante listo. Prueba cambiar el tema arriba a la derecha.
+        </p>
+      </main>
+    </>
   );
 }
 
