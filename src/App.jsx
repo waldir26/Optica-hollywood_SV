@@ -1,28 +1,24 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { ThemeProvider, useTheme } from './context/ThemeContext';
+import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom';
+import { ThemeProvider } from './context/ThemeContext';
 import Navbar from './components/Navbar';
 import MobileDock from './components/MobileDock';
 
-function HomePlaceholder() {
+function PublicLayout() {
   return (
     <>
       <Navbar />
-      <main id="inicio" className="container" style={{ paddingTop: '48px' }}>
-        <h1>Hollywood Óptica</h1>
-        <p style={{ color: 'var(--text-secondary)', marginTop: '12px' }}>
-          Prueba reducir la pantalla a tamaño móvil para ver el dock flotante abajo.
-        </p>
+      <main>
+        <Outlet />
       </main>
       <MobileDock />
     </>
   );
 }
 
-function AdminPlaceholder() {
+function PagePlaceholder({ title }) {
   return (
     <div className="container" style={{ paddingTop: '48px' }}>
-      <h1>Panel Administrador</h1>
-      <p style={{ color: 'var(--text-secondary)' }}>Próximamente en Fase 3.</p>
+      <h1>{title}</h1>
     </div>
   );
 }
@@ -32,8 +28,14 @@ export default function App() {
     <ThemeProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<HomePlaceholder />} />
-          <Route path="/admin/*" element={<AdminPlaceholder />} />
+          <Route element={<PublicLayout />}>
+            <Route path="/" element={<PagePlaceholder title="Inicio" />} />
+            <Route path="/catalogo" element={<PagePlaceholder title="Catálogo" />} />
+            <Route path="/promociones" element={<PagePlaceholder title="Promociones" />} />
+            <Route path="/optometrista" element={<PagePlaceholder title="Optometrista" />} />
+            <Route path="/local" element={<PagePlaceholder title="Nuestro Local" />} />
+          </Route>
+          <Route path="/admin/*" element={<PagePlaceholder title="Panel Administrador" />} />
         </Routes>
       </BrowserRouter>
     </ThemeProvider>

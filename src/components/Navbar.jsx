@@ -1,14 +1,15 @@
+import { NavLink } from 'react-router-dom';
 import { Sun, Moon, CalendarCheck } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { siteConfig, buildWhatsAppLink } from '../config/siteConfig';
 import '../styles/Navbar.css';
 
 const navItems = [
-  { label: 'Inicio', href: '#inicio' },
-  { label: 'Catálogo', href: '#catalogo' },
-  { label: 'Promociones', href: '#promociones' },
-  { label: 'Optometrista', href: '#optometrista' },
-  { label: 'Local', href: '#local' },
+  { label: 'Inicio', to: '/' },
+  { label: 'Catálogo', to: '/catalogo' },
+  { label: 'Promociones', to: '/promociones' },
+  { label: 'Optometrista', to: '/optometrista' },
+  { label: 'Local', to: '/local' },
 ];
 
 export default function Navbar() {
@@ -21,21 +22,27 @@ export default function Navbar() {
   return (
     <header className="navbar-wrapper">
       <div className="navbar">
-        <a href="#inicio" className="navbar-brand" aria-label={siteConfig.brandName}>
+        <NavLink to="/" className="navbar-brand" aria-label={siteConfig.brandName}>
           <img
             src={siteConfig.logoUrl}
             alt={siteConfig.brandName}
             className="navbar-logo"
           />
-        </a>
+        </NavLink>
 
         <nav aria-label="Navegación principal">
           <ul className="navbar-links">
             {navItems.map((item) => (
-              <li key={item.href}>
-                <a href={item.href} className="navbar-link">
+              <li key={item.to}>
+                <NavLink
+                  to={item.to}
+                  end={item.to === '/'}
+                  className={({ isActive }) =>
+                    `navbar-link ${isActive ? 'is-active' : ''}`
+                  }
+                >
                   {item.label}
-                </a>
+                </NavLink>
               </li>
             ))}
           </ul>

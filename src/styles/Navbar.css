@@ -59,6 +59,12 @@
     transform: scale(0.97);
 }
 
+.navbar-link.is-active {
+    background-color: var(--gold-soft);
+    color: var(--gold-accent);
+    font-weight: 600;
+}
+
 .navbar-actions {
     display: flex;
     align-items: center;

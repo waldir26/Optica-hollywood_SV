@@ -1,32 +1,35 @@
-import { useState } from 'react';
+import { NavLink } from 'react-router-dom';
 import { Home, Glasses, Tag, Stethoscope, MapPin } from 'lucide-react';
 import '../styles/MobileDock.css';
 
 const dockItems = [
-  { id: 'inicio', label: 'Inicio', href: '#inicio', icon: Home },
-  { id: 'catalogo', label: 'Catálogo', href: '#catalogo', icon: Glasses },
-  { id: 'promociones', label: 'Promos', href: '#promociones', icon: Tag },
-  { id: 'optometrista', label: 'Experto', href: '#optometrista', icon: Stethoscope },
-  { id: 'local', label: 'Local', href: '#local', icon: MapPin },
+  { to: '/', label: 'Inicio', icon: Home },
+  { to: '/catalogo', label: 'Catálogo', icon: Glasses },
+  { to: '/promociones', label: 'Promos', icon: Tag },
+  { to: '/optometrista', label: 'Experto', icon: Stethoscope },
+  { to: '/local', label: 'Local', icon: MapPin },
 ];
 
 export default function MobileDock() {
-  const [activeId, setActiveId] = useState('inicio');
-
   return (
     <nav className="mobile-dock-wrapper" aria-label="Navegación móvil">
       <div className="mobile-dock">
-        {dockItems.map(({ id, label, href, icon: Icon }) => (
-          <a
-            key={id}
-            href={href}
-            onClick={() => setActiveId(id)}
-            className={`mobile-dock-item ${activeId === id ? 'is-active' : ''}`}
-            aria-current={activeId === id ? 'page' : undefined}
+        {dockItems.map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={to === '/'}
+            className={({ isActive }) =>
+              `mobile-dock-item ${isActive ? 'is-active' : ''}`
+            }
           >
-            <Icon size={20} strokeWidth={activeId === id ? 2.2 : 1.8} />
-            <span>{label}</span>
-          </a>
+            {({ isActive }) => (
+              <>
+                <Icon size={20} strokeWidth={isActive ? 2.2 : 1.8} />
+                <span>{label}</span>
+              </>
+            )}
+          </NavLink>
         ))}
       </div>
     </nav>
