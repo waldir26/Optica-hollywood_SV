@@ -27,7 +27,6 @@ export default function Navbar() {
             alt={siteConfig.brandName}
             className="navbar-logo"
           />
-          <span className="navbar-title">{siteConfig.brandName}</span>
         </a>
 
         <nav aria-label="Navegación principal">
