@@ -5,6 +5,7 @@ import MobileDock from './components/MobileDock';
 import Home from './pages/Home';
 import Catalog from './pages/Catalog';
 import Promotions from './pages/Promotions';
+import Optometrist from './pages/Optometrist';
 
 function PublicLayout() {
   return (
@@ -35,7 +36,7 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/catalogo" element={<Catalog />} />
             <Route path="/promociones" element={<Promotions />} />
-            <Route path="/optometrista" element={<PagePlaceholder title="Optometrista" />} />
+            <Route path="/optometrista" element={<Optometrist />} />
             <Route path="/local" element={<PagePlaceholder title="Nuestro Local" />} />
           </Route>
           <Route path="/admin/*" element={<PagePlaceholder title="Panel Administrador" />} />
