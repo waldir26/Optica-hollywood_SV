@@ -11,6 +11,7 @@ import Optometrist from './pages/Optometrist';
 import Location from './pages/Location';
 import AdminLogin from './pages/admin/AdminLogin';
 import AdminLayout from './pages/admin/AdminLayout';
+import AdminCatalogs from './pages/admin/AdminCatalogs';
 
 function PublicLayout() {
   return (
@@ -69,15 +70,7 @@ export default function App() {
                     />
                   }
                 />
-                <Route
-                  path="catalogos"
-                  element={
-                    <AdminPlaceholder
-                      title="Marcas, Categorías y Tipos de Aro"
-                      desc="Administra las listas base para tus productos."
-                    />
-                  }
-                />
+                <Route path="catalogos" element={<AdminCatalogs />} />
                 <Route
                   path="promociones"
                   element={
