@@ -3,6 +3,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import Navbar from './components/Navbar';
 import MobileDock from './components/MobileDock';
 import Home from './pages/Home';
+import Catalog from './pages/Catalog';
 
 function PublicLayout() {
   return (
@@ -31,7 +32,7 @@ export default function App() {
         <Routes>
           <Route element={<PublicLayout />}>
             <Route path="/" element={<Home />} />
-            <Route path="/catalogo" element={<PagePlaceholder title="Catálogo" />} />
+            <Route path="/catalogo" element={<Catalog />} />
             <Route path="/promociones" element={<PagePlaceholder title="Promociones" />} />
             <Route path="/optometrista" element={<PagePlaceholder title="Optometrista" />} />
             <Route path="/local" element={<PagePlaceholder title="Nuestro Local" />} />
