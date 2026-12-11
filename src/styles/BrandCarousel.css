@@ -1,0 +1,152 @@
+.brands-section {
+    padding: 36px 0 64px;
+}
+
+.brands-header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin-bottom: 24px;
+}
+
+.brands-eyebrow {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gold-accent);
+    margin-bottom: 6px;
+}
+
+.brands-title {
+    font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.2;
+}
+
+/* Contenedor del carrusel con degradado en los bordes */
+.brands-marquee {
+    position: relative;
+    overflow: hidden;
+    padding: 8px 0;
+    mask-image: linear-gradient(to right,
+            transparent 0%,
+            black 8%,
+            black 92%,
+            transparent 100%);
+    -webkit-mask-image: linear-gradient(to right,
+            transparent 0%,
+            black 8%,
+            black 92%,
+            transparent 100%);
+}
+
+.brands-track {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: max-content;
+    animation: brandsScroll 28s linear infinite;
+}
+
+.brands-marquee:hover .brands-track {
+    animation-play-state: paused;
+}
+
+.brand-card {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 170px;
+    height: 76px;
+    padding: 0 24px;
+    border-radius: 20px;
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    cursor: default;
+    user-select: none;
+    transition:
+        border-color 180ms ease,
+        background-color 180ms ease;
+}
+
+.brand-logo {
+    max-height: 36px;
+    max-width: 120px;
+    width: auto;
+    object-fit: contain;
+    filter: grayscale(100%);
+    opacity: 0.8;
+    transition: filter 200ms ease, opacity 200ms ease;
+}
+
+.brand-name {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+    transition: color 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .brand-card:hover {
+        border-color: var(--gold-accent);
+        background-color: var(--gold-soft);
+    }
+
+    .brand-card:hover .brand-logo {
+        filter: grayscale(0%);
+        opacity: 1;
+    }
+
+    .brand-card:hover .brand-name {
+        color: var(--gold-accent);
+    }
+}
+
+@keyframes brandsScroll {
+    0% {
+        transform: translateX(0);
+    }
+
+    100% {
+        transform: translateX(-50%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .brands-marquee {
+        overflow-x: auto;
+        mask-image: none;
+        -webkit-mask-image: none;
+    }
+
+    .brands-track {
+        animation: none;
+    }
+}
+
+/* Adaptación móvil */
+@media (max-width: 860px) {
+    .brands-section {
+        padding: 20px 0 96px;
+    }
+
+    .brands-header {
+        margin-bottom: 18px;
+    }
+
+    .brand-card {
+        min-width: 142px;
+        height: 64px;
+        padding: 0 18px;
+        border-radius: 16px;
+    }
+
+    .brand-name {
+        font-size: 0.95rem;
+    }
+}
