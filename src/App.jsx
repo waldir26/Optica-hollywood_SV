@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import Navbar from './components/Navbar';
+import MobileDock from './components/MobileDock';
 
 function HomePlaceholder() {
   return (
@@ -9,9 +10,10 @@ function HomePlaceholder() {
       <main id="inicio" className="container" style={{ paddingTop: '48px' }}>
         <h1>Hollywood Óptica</h1>
         <p style={{ color: 'var(--text-secondary)', marginTop: '12px' }}>
-          Navbar flotante listo. Prueba cambiar el tema arriba a la derecha.
+          Prueba reducir la pantalla a tamaño móvil para ver el dock flotante abajo.
         </p>
       </main>
+      <MobileDock />
     </>
   );
 }
