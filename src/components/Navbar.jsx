@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
-import { Sun, Moon, CalendarCheck } from 'lucide-react';
+import { Sun, Moon } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
-import { siteConfig, buildWhatsAppLink } from '../config/siteConfig';
+import { siteConfig } from '../config/siteConfig';
 import '../styles/Navbar.css';
 
 const navItems = [
@@ -14,10 +14,6 @@ const navItems = [
 
 export default function Navbar() {
   const { theme, toggleTheme } = useTheme();
-
-  const citaLink = buildWhatsAppLink(
-    'Hola, me gustaría agendar una cita en Hollywood Óptica.'
-  );
 
   return (
     <header className="navbar-wrapper">
@@ -58,16 +54,6 @@ export default function Navbar() {
           >
             {theme === 'light' ? <Moon size={19} strokeWidth={1.8} /> : <Sun size={19} strokeWidth={1.8} />}
           </button>
-
-          <a
-            href={citaLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn btn-primary navbar-cta"
-          >
-            <CalendarCheck size={17} strokeWidth={2} />
-            <span>Agendar cita</span>
-          </a>
         </div>
       </div>
     </header>

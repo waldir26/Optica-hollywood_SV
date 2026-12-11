@@ -88,11 +88,6 @@
     transform: scale(0.95);
 }
 
-.navbar-cta {
-    padding: 10px 20px;
-    font-size: 0.9rem;
-}
-
 @media (hover: hover) and (pointer: fine) {
     .navbar-link:hover {
         background-color: var(--gold-soft);
@@ -125,8 +120,7 @@
         transform: translateX(-50%);
     }
 
-    .navbar-links,
-    .navbar-cta {
+    .navbar-links {
         display: none;
     }
 
