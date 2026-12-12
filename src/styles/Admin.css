@@ -94,8 +94,8 @@
 .admin-error {
     padding: 12px 14px;
     border-radius: 12px;
-    background-color: rgba(220, 38, 38, 0.1);
-    border: 1px solid rgba(220, 38, 38, 0.28);
+    background-color: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.28);
     color: #ef4444;
     font-size: 0.86rem;
     line-height: 1.4;
@@ -234,7 +234,8 @@
     min-width: 0;
 }
 
-.admin-topbar {
+.admin-topbar,
+.admin-backdrop {
     display: none;
 }
 
@@ -257,11 +258,7 @@
     color: var(--text-secondary);
 }
 
-.admin-backdrop {
-    display: none;
-}
-
-/* Secciones CRUD y Modales */
+/* Secciones CRUD */
 .admin-section {
     display: flex;
     flex-direction: column;
@@ -396,7 +393,418 @@
     background-color: rgba(239, 68, 68, 0.08);
 }
 
-/* Modal */
+/* Grid de tarjetas de producto / promo / local en Admin */
+.admin-products-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 18px;
+}
+
+.admin-product-card {
+    display: flex;
+    flex-direction: column;
+    border-radius: 20px;
+    overflow: hidden;
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+}
+
+.admin-product-media {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background-color: var(--bg-primary);
+}
+
+.admin-product-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.admin-product-noimg {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    font-size: 0.86rem;
+}
+
+.admin-product-badges {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.admin-badge {
+    padding: 3px 9px;
+    border-radius: var(--radius-pill);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.admin-badge.is-success {
+    background-color: rgba(22, 163, 74, 0.9);
+}
+
+.admin-badge.is-muted {
+    background-color: rgba(107, 114, 128, 0.9);
+}
+
+.admin-badge.is-gold {
+    background-color: var(--gold-accent);
+}
+
+.admin-product-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px;
+    flex: 1;
+}
+
+.admin-product-brand {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--gold-accent);
+}
+
+.admin-product-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.admin-product-meta {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+}
+
+.admin-product-price-row {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.admin-product-price {
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.admin-product-count {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
+
+.admin-product-actions {
+    margin-top: 10px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.admin-promo-dates {
+    margin-top: auto;
+    padding-top: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
+
+/* Local y Horarios */
+.admin-hours-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 22px;
+    border-radius: 22px;
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+}
+
+.admin-hours-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.admin-hours-title-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--gold-accent);
+}
+
+.admin-success-banner {
+    padding: 10px 14px;
+    border-radius: 12px;
+    background-color: rgba(22, 163, 74, 0.12);
+    border: 1px solid rgba(22, 163, 74, 0.35);
+    color: #15803d;
+    font-size: 0.88rem;
+    font-weight: 500;
+}
+
+.admin-hours-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.admin-hour-row {
+    display: grid;
+    grid-template-columns: 120px auto 1fr;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+}
+
+.admin-hour-day {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.admin-hour-times {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.admin-time-input {
+    width: auto;
+    min-height: 38px;
+    padding: 6px 10px;
+}
+
+.admin-hour-sep {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+/* KPIs compartidos (Finanzas y Resumen) */
+.admin-finance-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.admin-dash-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.admin-kpi-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 18px 20px;
+    border-radius: 20px;
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+}
+
+.admin-kpi-link {
+    text-decoration: none;
+    transition: transform 160ms ease, border-color 160ms ease;
+}
+
+.admin-kpi-link:hover {
+    transform: translateY(-2px);
+    border-color: var(--gold-accent);
+}
+
+.admin-kpi-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.admin-kpi-label {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.admin-kpi-value {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.admin-kpi-sub {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.admin-kpi-income,
+.admin-tx-amount.is-income {
+    color: #16a34a;
+}
+
+.admin-kpi-expense,
+.admin-tx-amount.is-expense {
+    color: #ef4444;
+}
+
+.admin-kpi-balance {
+    color: var(--gold-accent);
+}
+
+.admin-tx-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.admin-tx-card {
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.admin-tx-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.admin-tx-icon.is-income {
+    background-color: rgba(22, 163, 74, 0.12);
+    color: #16a34a;
+}
+
+.admin-tx-icon.is-expense {
+    background-color: rgba(239, 68, 68, 0.12);
+    color: #ef4444;
+}
+
+.admin-tx-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.admin-tx-sub {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+.admin-tx-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-left: auto;
+}
+
+.admin-tx-amount {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+/* Dashboard Resumen */
+.admin-quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.admin-quick-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 15px;
+    border-radius: var(--radius-pill);
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    font-size: 0.86rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 160ms ease, color 160ms ease;
+}
+
+.admin-quick-btn:hover {
+    border-color: var(--gold-accent);
+    color: var(--gold-accent);
+}
+
+.admin-dash-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.admin-dash-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    border-radius: 20px;
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+}
+
+.admin-dash-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.admin-dash-more {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--gold-accent);
+    text-decoration: none;
+}
+
+.admin-dash-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.admin-dash-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+}
+
+/* Modales y formularios internos */
 .admin-modal-overlay {
     position: fixed;
     inset: 0;
@@ -602,420 +1010,7 @@
     color: #ffffff;
 }
 
-/* Grid de tarjetas de producto / promo / local en Admin */
-.admin-products-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 18px;
-}
-
-.admin-product-card {
-    display: flex;
-    flex-direction: column;
-    border-radius: 20px;
-    overflow: hidden;
-    background-color: var(--bg-elevated);
-    border: 1px solid var(--border-color);
-}
-
-.admin-product-media {
-    position: relative;
-    aspect-ratio: 4 / 3;
-    background-color: var(--bg-primary);
-}
-
-.admin-product-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-.admin-product-noimg {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text-secondary);
-    font-size: 0.86rem;
-}
-
-.admin-product-badges {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-}
-
-.admin-badge {
-    padding: 3px 9px;
-    border-radius: var(--radius-pill);
-    font-size: 0.72rem;
-    font-weight: 600;
-}
-
-.admin-badge.is-success {
-    background-color: rgba(22, 163, 74, 0.9);
-    color: #ffffff;
-}
-
-.admin-badge.is-muted {
-    background-color: rgba(107, 114, 128, 0.9);
-    color: #ffffff;
-}
-
-.admin-badge.is-gold {
-    background-color: var(--gold-accent);
-    color: #ffffff;
-}
-
-.admin-product-body {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 16px;
-    flex: 1;
-}
-
-.admin-product-brand {
-    font-size: 0.72rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--gold-accent);
-}
-
-.admin-product-title {
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--text-primary);
-}
-
-.admin-product-meta {
-    font-size: 0.82rem;
-    color: var(--text-secondary);
-    margin-bottom: 6px;
-}
-
-.admin-product-price-row {
-    margin-top: auto;
-    padding-top: 10px;
-    border-top: 1px solid var(--border-color);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.admin-product-price {
-    font-size: 0.94rem;
-    font-weight: 700;
-    color: var(--text-primary);
-}
-
-.admin-product-count {
-    font-size: 0.78rem;
-    color: var(--text-secondary);
-}
-
-.admin-product-actions {
-    margin-top: 10px;
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-}
-
-.admin-promo-dates {
-    margin-top: auto;
-    padding-top: 8px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.78rem;
-    color: var(--text-secondary);
-}
-
-/* Local y Horarios */
-.admin-hours-card {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    padding: 22px;
-    border-radius: 22px;
-    background-color: var(--bg-elevated);
-    border: 1px solid var(--border-color);
-}
-
-.admin-hours-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-
-.admin-hours-title-row {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--gold-accent);
-}
-
-.admin-success-banner {
-    padding: 10px 14px;
-    border-radius: 12px;
-    background-color: rgba(22, 163, 74, 0.12);
-    border: 1px solid rgba(22, 163, 74, 0.35);
-    color: #15803d;
-    font-size: 0.88rem;
-    font-weight: 500;
-}
-
-.admin-hours-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.admin-hour-row {
-    display: grid;
-    grid-template-columns: 120px auto 1fr;
-    align-items: center;
-    gap: 14px;
-    padding: 12px 14px;
-    border-radius: 14px;
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-color);
-}
-
-.admin-hour-day {
-    font-size: 0.92rem;
-    font-weight: 600;
-    color: var(--text-primary);
-}
-
-.admin-hour-times {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-}
-
-.admin-time-input {
-    width: auto;
-    min-height: 38px;
-    padding: 6px 10px;
-}
-
-.admin-hour-sep {
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-}
-
-/* KPIs compartidos (Finanzas y Resumen) */
-.admin-finance-kpis {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-}
-
-.admin-dash-kpis {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
-}
-
-.admin-kpi-card {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 18px 20px;
-    border-radius: 20px;
-    background-color: var(--bg-elevated);
-    border: 1px solid var(--border-color);
-}
-
-.admin-kpi-link {
-    text-decoration: none;
-    transition: transform 0.16s ease, border-color 0.16s ease;
-}
-
-.admin-kpi-link:hover {
-    transform: translateY(-2px);
-    border-color: var(--gold-accent);
-}
-
-.admin-kpi-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.admin-kpi-label {
-    font-size: 0.84rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-}
-
-.admin-kpi-value {
-    font-size: 1.45rem;
-    font-weight: 700;
-    color: var(--text-primary);
-}
-
-.admin-kpi-sub {
-    font-size: 0.9rem;
-    font-weight: 500;
-    color: var(--text-secondary);
-}
-
-.admin-kpi-income,
-.admin-tx-amount.is-income {
-    color: #16a34a;
-}
-
-.admin-kpi-expense,
-.admin-tx-amount.is-expense {
-    color: #ef4444;
-}
-
-.admin-kpi-balance {
-    color: var(--gold-accent);
-}
-
-.admin-tx-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.admin-tx-card {
-    flex-wrap: wrap;
-    gap: 14px;
-}
-
-.admin-tx-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 12px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-
-.admin-tx-icon.is-income {
-    background-color: rgba(22, 163, 74, 0.12);
-    color: #16a34a;
-}
-
-.admin-tx-icon.is-expense {
-    background-color: rgba(239, 68, 68, 0.12);
-    color: #ef4444;
-}
-
-.admin-tx-text {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.admin-tx-sub {
-    font-size: 0.8rem;
-    color: var(--text-secondary);
-}
-
-.admin-tx-right {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin-left: auto;
-}
-
-.admin-tx-amount {
-    font-size: 1rem;
-    font-weight: 700;
-}
-
-/* Dashboard Resumen */
-.admin-quick-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-
-.admin-quick-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 15px;
-    border-radius: var(--radius-pill);
-    background-color: var(--bg-elevated);
-    border: 1px solid var(--border-color);
-    color: var(--text-primary);
-    font-size: 0.86rem;
-    font-weight: 600;
-    text-decoration: none;
-    transition: border-color 0.16s ease, color 0.16s ease;
-}
-
-.admin-quick-btn:hover {
-    border-color: var(--gold-accent);
-    color: var(--gold-accent);
-}
-
-.admin-dash-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
-}
-
-.admin-dash-panel {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 20px;
-    border-radius: 20px;
-    background-color: var(--bg-elevated);
-    border: 1px solid var(--border-color);
-}
-
-.admin-dash-panel-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-}
-
-.admin-dash-more {
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: var(--gold-accent);
-    text-decoration: none;
-}
-
-.admin-dash-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.admin-dash-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-color);
-}
-
-/* Responsive unificado */
+/* Responsive */
 @media (max-width: 960px) {
     .admin-dash-kpis {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1080,12 +1075,8 @@
 }
 
 @media (max-width: 768px) {
-    .admin-finance-kpis {
-        grid-template-columns: 1fr;
-    }
-}
 
-@media (max-width: 720px) {
+    .admin-finance-kpis,
     .admin-dash-grid {
         grid-template-columns: 1fr;
     }
