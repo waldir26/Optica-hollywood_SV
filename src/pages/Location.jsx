@@ -11,6 +11,165 @@ const LOCATION_DATA = {
     'https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d265.0996479901938!2d-88.18271182613303!3d13.478073136993311!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e1!3m2!1ses-419!2ssv!4v1796960083508!5m2!1ses-419!2ssv',
 };
 
+const DEFAULT_HOURS = [
+  { id: 'mon-fri', label: 'Lunes a Viernes', value: '8:30 a.m. – 5:30 p.m.' },
+  { id: 'day-6', label: 'Sábado', value: 'Cerrado' },
+  { id: 'day-0', label: 'Domingo', value: 'Cerrado' },
+];
+
+const DAY_INDEX_MAP = {
+  0: 0,
+  7: 0,
+  domingo: 0,
+  sun: 0,
+  sunday: 0,
+  1: 1,
+  lunes: 1,
+  mon: 1,
+  monday: 1,
+  2: 2,
+  martes: 2,
+  tue: 2,
+  tuesday: 2,
+  3: 3,
+  miércoles: 3,
+  miercoles: 3,
+  wed: 3,
+  wednesday: 3,
+  4: 4,
+  jueves: 4,
+  thu: 4,
+  thursday: 4,
+  5: 5,
+  viernes: 5,
+  fri: 5,
+  friday: 5,
+  6: 6,
+  sábado: 6,
+  sabado: 6,
+  sat: 6,
+  saturday: 6,
+};
+
+const DAY_NAMES = {
+  0: 'Domingo',
+  1: 'Lunes',
+  2: 'Martes',
+  3: 'Miércoles',
+  4: 'Jueves',
+  5: 'Viernes',
+  6: 'Sábado',
+};
+
+const WEEKDAYS_ORDER = [1, 2, 3, 4, 5];
+
+function resolveDayIndex(row) {
+  const raw =
+    row.day_of_week ?? row.day_name ?? row.day ?? row.dia ?? null;
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw === 'number' && DAY_INDEX_MAP[raw] !== undefined) {
+    return DAY_INDEX_MAP[raw];
+  }
+  const key = String(raw).trim().toLowerCase();
+  return DAY_INDEX_MAP[key] ?? null;
+}
+
+function formatTime12h(timeStr) {
+  if (!timeStr) return '';
+  const [hStr, mStr] = String(timeStr).split(':');
+  const hours = Number(hStr);
+  const minutes = Number(mStr || 0);
+  if (Number.isNaN(hours)) return String(timeStr);
+  const period = hours >= 12 ? 'p.m.' : 'a.m.';
+  const h12 = hours % 12 === 0 ? 12 : hours % 12;
+  const mm = String(minutes).padStart(2, '0');
+  return `${h12}:${mm} ${period}`;
+}
+
+function formatHourValue(row) {
+  const isClosed =
+    row.is_closed === true ||
+    row.is_open === false ||
+    String(row.status || '').toLowerCase() === 'closed' ||
+    String(row.open_time || '').toLowerCase() === 'cerrado';
+
+  if (isClosed) return 'Cerrado';
+
+  const openVal = row.open_time || row.opens_at || row.start_time || '';
+  const closeVal = row.close_time || row.closes_at || row.end_time || '';
+
+  if (openVal && closeVal) {
+    return `${formatTime12h(openVal)} – ${formatTime12h(closeVal)}`;
+  }
+
+  return row.hours_text || row.horario || 'Consultar';
+}
+
+function groupBusinessHours(rows) {
+  if (!rows || rows.length === 0) return DEFAULT_HOURS;
+
+  const byDay = {};
+  for (const row of rows) {
+    const idx = resolveDayIndex(row);
+    if (idx !== null) {
+      byDay[idx] = formatHourValue(row);
+    }
+  }
+
+  const items = [];
+  const presentWeekdays = WEEKDAYS_ORDER.filter((d) => byDay[d] !== undefined);
+
+  let i = 0;
+  while (i < presentWeekdays.length) {
+    const startDay = presentWeekdays[i];
+    const value = byDay[startDay];
+
+    if (value === 'Cerrado') {
+      items.push({
+        id: `day-${startDay}`,
+        label: DAY_NAMES[startDay],
+        value,
+      });
+      i += 1;
+      continue;
+    }
+
+    let endIdx = i;
+    while (
+      endIdx + 1 < presentWeekdays.length &&
+      WEEKDAYS_ORDER.indexOf(presentWeekdays[endIdx + 1]) ===
+        WEEKDAYS_ORDER.indexOf(presentWeekdays[endIdx]) + 1 &&
+      byDay[presentWeekdays[endIdx + 1]] === value
+    ) {
+      endIdx += 1;
+    }
+
+    const endDay = presentWeekdays[endIdx];
+    const label =
+      startDay === endDay
+        ? DAY_NAMES[startDay]
+        : `${DAY_NAMES[startDay]} a ${DAY_NAMES[endDay]}`;
+
+    items.push({
+      id: `range-${startDay}-${endDay}`,
+      label,
+      value,
+    });
+
+    i = endIdx + 1;
+  }
+
+  if (byDay[6] !== undefined) {
+    items.push({ id: 'day-6', label: 'Sábado', value: byDay[6] });
+  }
+
+  if (byDay[0] !== undefined) {
+    items.push({ id: 'day-0', label: 'Domingo', value: byDay[0] });
+  }
+
+  return items.length > 0 ? items : DEFAULT_HOURS;
+}
+
 function normalizeMediaItem(item) {
   const rawType = String(item.type || item.tipo || item.media_type || '')
     .toLowerCase()
@@ -30,6 +189,7 @@ function normalizeMediaItem(item) {
 }
 
 export default function Location() {
+  const [hoursList, setHoursList] = useState(DEFAULT_HOURS);
   const [gallery, setGallery] = useState([]);
   const [loadingMedia, setLoadingMedia] = useState(true);
   const [mediaError, setMediaError] = useState('');
@@ -41,6 +201,16 @@ export default function Location() {
 
   useEffect(() => {
     let active = true;
+
+    supabase
+      .from('business_hours')
+      .select('*')
+      .then(({ data }) => {
+        if (!active) return;
+        if (data && data.length > 0) {
+          setHoursList(groupBusinessHours(data));
+        }
+      });
 
     supabase
       .from('local_media')
@@ -103,7 +273,6 @@ export default function Location() {
               <div className="location-item-content">
                 <h2 className="location-item-title">Dirección</h2>
                 <p className="location-item-text">{LOCATION_DATA.address}</p>
-                <p className="location-item-text">{LOCATION_DATA.reference}</p>
               </div>
             </div>
 
@@ -114,15 +283,11 @@ export default function Location() {
               <div className="location-item-content">
                 <h2 className="location-item-title">Horarios de atención</h2>
                 <ul className="location-hours-list">
-                  <li>
-                    <strong>Lunes a Viernes:</strong> 8:30 a.m. – 5:30 p.m.
-                  </li>
-                  <li>
-                    <strong>Sábados:</strong> 8:30 a.m. – 1:00 p.m.
-                  </li>
-                  <li>
-                    <strong>Domingos:</strong> Cerrado
-                  </li>
+                  {hoursList.map((item) => (
+                    <li key={item.id}>
+                      <strong>{item.label}:</strong> {item.value}
+                    </li>
+                  ))}
                 </ul>
               </div>
             </div>
