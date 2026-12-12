@@ -1,32 +1,79 @@
-import { CalendarClock, MessageCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CalendarClock, Maximize2, MessageCircle, X } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 import { buildWhatsAppLink } from '../config/siteConfig';
 import '../styles/Promotions.css';
 
-// Respaldo temporal mientras conectamos la tabla `promociones` en Supabase
-const FALLBACK_PROMOTIONS = [
-  {
-    id: 1,
-    titulo: 'Examen visual gratis en la compra de tus lentes',
-    descripcion:
-      'Al elegir tu aro completo con graduación, la evaluación optométrica profesional va por nuestra cuenta.',
-    etiqueta: 'Beneficio',
-    vigencia: 'Válido todo el mes',
-    imagen_url:
-      'https://images.unsplash.com/photo-1574258495973-f010dfbb5371?auto=format&fit=crop&w=900&q=80',
-  },
-  {
-    id: 2,
-    titulo: '20% de descuento en tu segundo par',
-    descripcion:
-      'Combina tus lentes de uso diario con un par solar o de descanso con filtro de luz azul y ahorra en el segundo.',
-    etiqueta: '20% OFF',
-    vigencia: 'Aplica en modelos seleccionados',
-    imagen_url:
-      'https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=900&q=80',
-  },
-];
+function getBadgeLabel(promo) {
+  const raw =
+    promo.badge ??
+    promo.badge_text ??
+    promo.discount_label ??
+    promo.discount_text ??
+    promo.discount ??
+    promo.tag ??
+    promo.etiqueta ??
+    promo.descuento ??
+    null;
+
+  if (raw === null || raw === undefined) return null;
+  const text = String(raw).trim();
+  if (!text) return null;
+  if (typeof raw === 'number' || /^\d+(\.\d+)?$/.test(text)) {
+    return `${text}% OFF`;
+  }
+  return text;
+}
+
+function formatValidity(promo) {
+  if (promo.valid_until) {
+    return `Válido hasta ${promo.valid_until}`;
+  }
+  return promo.validity || promo.vigencia || null;
+}
 
 export default function Promotions() {
+  const [promotions, setPromotions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [selectedPromo, setSelectedPromo] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+
+    supabase
+      .from('promotions')
+      .select('*')
+      .eq('is_active', true)
+      .order('created_at', { ascending: false })
+      .then(({ data, error: fetchErr }) => {
+        if (!active) return;
+        if (fetchErr) {
+          setError('No se pudieron cargar las promociones en este momento.');
+        } else {
+          setPromotions(data || []);
+        }
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedPromo) return;
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setSelectedPromo(null);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedPromo]);
+
   return (
     <section className="promotions-page" aria-label="Promociones vigentes">
       <div className="container">
@@ -39,43 +86,86 @@ export default function Promotions() {
           </p>
         </header>
 
-        {FALLBACK_PROMOTIONS.length === 0 ? (
+        {error && (
+          <div className="promotions-empty">
+            <p>{error}</p>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="promotions-empty">
+            <p>Cargando promociones...</p>
+          </div>
+        ) : promotions.length === 0 ? (
           <div className="promotions-empty">
             <p>Por el momento no hay promociones activas. Vuelve pronto.</p>
           </div>
         ) : (
           <div className="promotions-grid">
-            {FALLBACK_PROMOTIONS.map((promo) => {
+            {promotions.map((promo) => {
+              const title = promo.title || promo.titulo || 'Promoción';
+              const description =
+                promo.description || promo.descripcion || '';
+              const badge = getBadgeLabel(promo);
+              const validity = formatValidity(promo);
+              const imageUrl = promo.image_url || promo.imagen_url || null;
+
               const whatsappUrl = buildWhatsAppLink(
-                `Hola, me gustaría consultar sobre la promoción: "${promo.titulo}".`
+                `Hola, me gustaría consultar sobre la promoción: "${title}".`
               );
 
               return (
                 <article key={promo.id} className="promo-card">
                   <div className="promo-media">
-                    <img
-                      src={promo.imagen_url}
-                      alt={promo.titulo}
-                      className="promo-image"
-                      loading="lazy"
-                    />
-                    {promo.etiqueta && (
-                      <span className="promo-badge">{promo.etiqueta}</span>
+                    {imageUrl ? (
+                      <>
+                        <button
+                          type="button"
+                          className="promo-image-btn"
+                          onClick={() =>
+                            setSelectedPromo({ title, badge, validity, imageUrl })
+                          }
+                          aria-label={`Ver imagen completa de ${title}`}
+                        >
+                          <img
+                            src={imageUrl}
+                            alt={title}
+                            className="promo-image"
+                            loading="lazy"
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          className="promo-expand-btn"
+                          onClick={() =>
+                            setSelectedPromo({ title, badge, validity, imageUrl })
+                          }
+                          aria-label={`Ampliar promoción ${title}`}
+                        >
+                          <Maximize2 size={15} strokeWidth={2} />
+                        </button>
+                      </>
+                    ) : (
+                      <div className="promo-image" />
                     )}
+
+                    {badge && <span className="promo-badge">{badge}</span>}
                   </div>
 
                   <div className="promo-body">
-                    <h2 className="promo-title">{promo.titulo}</h2>
-                    <p className="promo-description">{promo.descripcion}</p>
+                    <h2 className="promo-title">{title}</h2>
+                    {description && (
+                      <p className="promo-description">{description}</p>
+                    )}
 
-                    {promo.vigencia && (
+                    {validity && (
                       <p className="promo-validity">
                         <CalendarClock
                           size={15}
                           strokeWidth={1.9}
                           className="promo-validity-icon"
                         />
-                        <span>{promo.vigencia}</span>
+                        <span>{validity}</span>
                       </p>
                     )}
 
@@ -97,6 +187,59 @@ export default function Promotions() {
           </div>
         )}
       </div>
+
+      {selectedPromo && (
+        <div
+          className="promo-lightbox-overlay"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setSelectedPromo(null)}
+        >
+          <div
+            className="promo-lightbox-card"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="promo-lightbox-header">
+              <div>
+                <h3 className="promo-lightbox-title">{selectedPromo.title}</h3>
+                {selectedPromo.badge && (
+                  <span className="promo-lightbox-tag">
+                    {selectedPromo.badge}
+                  </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                className="promo-lightbox-close"
+                onClick={() => setSelectedPromo(null)}
+                aria-label="Cerrar imagen"
+              >
+                <X size={20} strokeWidth={2} />
+              </button>
+            </div>
+
+            <div className="promo-lightbox-stage">
+              <img
+                src={selectedPromo.imageUrl}
+                alt={selectedPromo.title}
+                className="promo-lightbox-img"
+              />
+            </div>
+
+            {selectedPromo.validity && (
+              <p className="promo-validity">
+                <CalendarClock
+                  size={15}
+                  strokeWidth={1.9}
+                  className="promo-validity-icon"
+                />
+                <span>{selectedPromo.validity}</span>
+              </p>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   );
 }
