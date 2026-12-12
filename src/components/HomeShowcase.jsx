@@ -1,0 +1,280 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowUpRight, MapPin, Star, Tag } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import '../styles/HomeShowcase.css';
+
+const REVIEWS = [
+  {
+    id: 1,
+    name: 'Carlos M.',
+    tag: 'Examen visual + Aros',
+    rating: 5,
+    comment: 'Excelente atención en Bo. La Merced. Me ayudaron a elegir unos aros súper cómodos y la graduación quedó perfecta.',
+  },
+  {
+    id: 2,
+    name: 'Andrea R.',
+    tag: 'Lentes graduados',
+    rating: 5,
+    comment: 'Tienen estilos modernos que no se ven en cualquier óptica. El trato del optometrista fue súper claro y profesional.',
+  },
+  {
+    id: 3,
+    name: 'José Luis G.',
+    tag: 'Aros de marca',
+    rating: 5,
+    comment: 'Buen precio, entrega puntual y mucha variedad en marcas originales. 100% recomendados en San Miguel.',
+  },
+  {
+    id: 4,
+    name: 'Sofía H.',
+    tag: 'Lentes antirreflejo',
+    rating: 5,
+    comment: 'Paso horas frente a la computadora y los lentes con filtro que me recomendaron me cambiaron el día por completo.',
+  },
+];
+
+function getTodayStatus(rows) {
+  if (!rows || rows.length === 0) return null;
+  const now = new Date();
+  const todayRow = rows.find((r) => Number(r.day_of_week) === now.getDay());
+  if (!todayRow) return null;
+
+  const isClosed =
+    todayRow.is_closed === true ||
+    todayRow.is_open === false ||
+    String(todayRow.status || '').toLowerCase() === 'closed';
+
+  if (isClosed) return { openNow: false, label: 'Cerrado hoy' };
+
+  const openStr = todayRow.open_time || todayRow.opens_at || '';
+  const closeStr = todayRow.close_time || todayRow.closes_at || '';
+  if (!openStr || !closeStr) return { openNow: true, label: 'Abierto hoy' };
+
+  const [oh, om] = openStr.split(':').map(Number);
+  const [ch, cm] = closeStr.split(':').map(Number);
+  const nowMins = now.getHours() * 60 + now.getMinutes();
+  const openNow = nowMins >= oh * 60 + (om || 0) && nowMins < ch * 60 + (cm || 0);
+
+  return { openNow, label: openNow ? 'Abierto ahora' : 'Cerrado ahora' };
+}
+
+function getFirstImage(product) {
+  if (product.image_url) return product.image_url;
+  if (product.cover_url) return product.cover_url;
+  if (Array.isArray(product.product_images) && product.product_images.length > 0) {
+    const sorted = [...product.product_images].sort(
+      (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
+    );
+    return sorted[0]?.image_url || sorted[0]?.url || null;
+  }
+  return null;
+}
+
+export default function HomeShowcase() {
+  const [products, setProducts] = useState([]);
+  const [activePromo, setActivePromo] = useState(null);
+  const [storeStatus, setStoreStatus] = useState(null);
+  const [localPhoto, setLocalPhoto] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+
+    // 1. Productos recientes + su primera imagen desde product_images
+    supabase
+      .from('products')
+      .select('*, product_images(image_url, sort_order)')
+      .order('created_at', { ascending: false })
+      .limit(4)
+      .then(({ data }) => {
+        if (!active || !data) return;
+        const list = data
+          .filter((p) => p.is_active !== false)
+          .map((p) => ({
+            id: p.id,
+            name: p.name || p.title || 'Aro Hollywood',
+            price: p.price,
+            image: getFirstImage(p),
+          }));
+        setProducts(list);
+      });
+
+    // 2. Promoción activa
+    supabase
+      .from('promotions')
+      .select('*')
+      .eq('is_active', true)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .then(({ data }) => {
+        if (!active || !data?.length) return;
+        setActivePromo(data[0]);
+      });
+
+    // 3. Estado en vivo
+    supabase
+      .from('business_hours')
+      .select('*')
+      .then(({ data }) => {
+        if (!active || !data) return;
+        setStoreStatus(getTodayStatus(data));
+      });
+
+    // 4. Foto del local
+    supabase
+      .from('local_media')
+      .select('*')
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true })
+      .limit(5)
+      .then(({ data }) => {
+        if (!active || !data) return;
+        const img = data.find((m) => {
+          const url = m.url || m.media_url || m.image_url || '';
+          const type = String(m.type || m.media_type || '').toLowerCase();
+          return url && !type.includes('video') && !/\.(mp4|webm|mov)(\?|$)/i.test(url);
+        });
+        if (img) setLocalPhoto(img.url || img.media_url || img.image_url);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const promoImg =
+    activePromo?.image_url || activePromo?.banner_url || activePromo?.media_url || null;
+
+  return (
+    <div className="home-showcase">
+      {/* 1. Vitrina visual de productos */}
+      {products.length > 0 && (
+        <section className="showcase-section">
+          <div className="container">
+            <div className="showcase-head">
+              <h2 className="showcase-title">Recién llegados</h2>
+              <Link to="/catalogo" className="showcase-link">
+                <span>Ver todos</span>
+                <ArrowUpRight size={17} />
+              </Link>
+            </div>
+
+            <div className="visual-products-grid">
+              {products.map((item) => (
+                <Link key={item.id} to="/catalogo" className="visual-product-card">
+                  {item.image ? (
+                    <img src={item.image} alt={item.name} loading="lazy" />
+                  ) : (
+                    <div className="visual-product-fallback">{item.name}</div>
+                  )}
+                  <div className="visual-product-overlay">
+                    <span className="visual-product-name">{item.name}</span>
+                    <span className="visual-product-price">
+                      {item.price ? `$${Number(item.price).toFixed(2)}` : 'Ver más'}
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 2. Bento visual: Promoción + Local */}
+      <section className="showcase-section">
+        <div className="container">
+          <div className="visual-bento-grid">
+            <Link
+              to={activePromo ? '/promociones' : '/optometrista'}
+              className={`visual-bento-card ${promoImg ? 'has-bg' : 'is-gold-bg'}`}
+              style={promoImg ? { backgroundImage: `url(${promoImg})` } : undefined}
+            >
+              <div className="visual-bento-scrim" />
+              <div className="visual-bento-top">
+                <span className="visual-bento-pill">
+                  <Tag size={13} />
+                  {activePromo ? 'Promoción' : 'Examen visual'}
+                </span>
+                <span className="visual-bento-arrow">
+                  <ArrowUpRight size={18} />
+                </span>
+              </div>
+              <div className="visual-bento-bottom">
+                <h3>
+                  {activePromo
+                    ? activePromo.title || activePromo.name
+                    : 'Cuida tu vista con nosotros'}
+                </h3>
+              </div>
+            </Link>
+
+            <Link
+              to="/local"
+              className={`visual-bento-card ${localPhoto ? 'has-bg' : 'is-dark-bg'}`}
+              style={localPhoto ? { backgroundImage: `url(${localPhoto})` } : undefined}
+            >
+              <div className="visual-bento-scrim" />
+              <div className="visual-bento-top">
+                {storeStatus ? (
+                  <span
+                    className={`visual-bento-pill ${
+                      storeStatus.openNow ? 'is-open' : 'is-closed'
+                    }`}
+                  >
+                    <span className="live-dot" />
+                    {storeStatus.label}
+                  </span>
+                ) : (
+                  <span className="visual-bento-pill">
+                    <MapPin size={13} />
+                    San Miguel
+                  </span>
+                )}
+                <span className="visual-bento-arrow">
+                  <ArrowUpRight size={18} />
+                </span>
+              </div>
+              <div className="visual-bento-bottom">
+                <h3>Nuestro local · Bo. La Merced</h3>
+              </div>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. 4 Recomendaciones con 5 estrellas */}
+      <section className="showcase-section showcase-section-last">
+        <div className="container">
+          <div className="showcase-head">
+            <div>
+              <p className="reviews-eyebrow">Clientes felices</p>
+              <h2 className="showcase-title">Lo que dicen de nosotros</h2>
+            </div>
+            <div className="reviews-summary-pill">
+              <Star size={15} fill="currentColor" />
+              <span>5.0 · Recomendado</span>
+            </div>
+          </div>
+
+          <div className="reviews-grid">
+            {REVIEWS.map((rev) => (
+              <article key={rev.id} className="review-card">
+                <div className="review-stars" aria-label={`${rev.rating} de 5 estrellas`}>
+                  {Array.from({ length: rev.rating }).map((_, idx) => (
+                    <Star key={idx} size={15} fill="currentColor" />
+                  ))}
+                </div>
+                <p className="review-comment">“{rev.comment}”</p>
+                <div className="review-footer">
+                  <strong className="review-name">{rev.name}</strong>
+                  <span className="review-tag">{rev.tag}</span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

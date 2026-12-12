@@ -1,0 +1,431 @@
+.home-showcase {
+    display: flex;
+    flex-direction: column;
+}
+
+.showcase-section {
+    padding: 20px 0 36px;
+}
+
+.showcase-section-last {
+    padding-bottom: 80px;
+}
+
+.showcase-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+}
+
+.showcase-title {
+    font-size: clamp(1.3rem, 2.2vw, 1.75rem);
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.showcase-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--gold-accent);
+    text-decoration: none;
+}
+
+/* 1. Productos visuales full-bleed */
+.visual-products-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.visual-product-card {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    border-radius: 24px;
+    overflow: hidden;
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+    text-decoration: none;
+    display: block;
+}
+
+.visual-product-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 360ms ease;
+}
+
+.visual-product-card:hover img {
+    transform: scale(1.06);
+}
+
+.visual-product-fallback {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    padding: 16px;
+    text-align: center;
+}
+
+.visual-product-overlay {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 40px 16px 16px;
+    background: linear-gradient(to top, rgba(10, 12, 16, 0.82), transparent);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+    color: #ffffff;
+}
+
+.visual-product-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.visual-product-price {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #f5d487;
+    white-space: nowrap;
+}
+
+/* 2. Selector visual de rostro */
+.visual-face-box {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 26px;
+    border-radius: 28px;
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+}
+
+.visual-face-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.visual-face-selector {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.visual-face-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 84px;
+    padding: 12px 14px;
+    border-radius: 18px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-primary);
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 180ms ease;
+}
+
+.visual-face-btn:hover {
+    border-color: var(--gold-accent);
+    color: var(--gold-accent);
+}
+
+.visual-face-btn.is-active {
+    background-color: var(--gold-accent);
+    border-color: var(--gold-accent);
+    color: #ffffff;
+}
+
+.face-svg {
+    width: 30px;
+    height: 32px;
+}
+
+.visual-face-match {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 16px 20px;
+    border-radius: 20px;
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    flex-wrap: wrap;
+}
+
+.frame-preview-badge {
+    width: 86px;
+    height: 54px;
+    border-radius: 14px;
+    background-color: var(--gold-soft);
+    color: var(--gold-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.frame-svg {
+    width: 60px;
+    height: 36px;
+}
+
+.visual-face-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 180px;
+}
+
+.visual-face-kicker {
+    font-size: 0.74rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--gold-accent);
+}
+
+.visual-face-styles {
+    font-size: 1.15rem;
+    color: var(--text-primary);
+}
+
+.visual-face-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* 3. Bento visual con fotos full-bleed */
+.visual-bento-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.visual-bento-card {
+    position: relative;
+    min-height: 260px;
+    border-radius: 26px;
+    padding: 22px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-decoration: none;
+    background-size: cover;
+    background-position: center;
+    border: 1px solid var(--border-color);
+    transition: transform 240ms ease;
+}
+
+.visual-bento-card:hover {
+    transform: translateY(-4px);
+}
+
+.visual-bento-card.is-gold-bg {
+    background: linear-gradient(135deg, #a67c2e, #5c4213);
+}
+
+.visual-bento-card.is-dark-bg {
+    background: linear-gradient(135deg, #27272a, #0f1115);
+}
+
+.visual-bento-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(10, 12, 16, 0.78) 0%, rgba(10, 12, 16, 0.18) 60%, rgba(10, 12, 16, 0.35) 100%);
+    z-index: 1;
+}
+
+.visual-bento-top,
+.visual-bento-bottom {
+    position: relative;
+    z-index: 2;
+}
+
+.visual-bento-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.visual-bento-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    background-color: rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(8px);
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.visual-bento-pill.is-open {
+    background-color: rgba(22, 163, 74, 0.85);
+}
+
+.visual-bento-pill.is-closed {
+    background-color: rgba(220, 38, 38, 0.85);
+}
+
+.live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: #ffffff;
+}
+
+.visual-bento-arrow {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(8px);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 180ms ease;
+}
+
+.visual-bento-card:hover .visual-bento-arrow {
+    background-color: var(--gold-accent);
+}
+
+.visual-bento-bottom h3 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.2;
+}
+
+/* Responsive */
+@media (max-width: 960px) {
+    .visual-products-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 680px) {
+    .visual-bento-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .visual-bento-card {
+        min-height: 210px;
+    }
+
+    .visual-face-box {
+        padding: 20px 16px;
+    }
+}
+
+/* Reseñas 5 estrellas */
+.reviews-eyebrow {
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gold-accent);
+    margin-bottom: 4px;
+}
+
+.reviews-summary-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+    background-color: var(--gold-soft);
+    color: var(--gold-accent);
+    font-size: 0.84rem;
+    font-weight: 700;
+}
+
+.reviews-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.review-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 22px;
+    border-radius: 22px;
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+    transition: transform 200ms ease, border-color 200ms ease;
+}
+
+.review-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--gold-accent);
+}
+
+.review-stars {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    color: var(--gold-accent);
+}
+
+.review-comment {
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: var(--text-secondary);
+    flex: 1;
+}
+
+.review-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-color);
+}
+
+.review-name {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.review-tag {
+    font-size: 0.76rem;
+    color: var(--gold-accent);
+    font-weight: 600;
+}
+
+@media (max-width: 1024px) {
+    .reviews-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .reviews-grid {
+        grid-template-columns: 1fr;
+    }
+}
