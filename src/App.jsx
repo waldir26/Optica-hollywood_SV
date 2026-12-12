@@ -13,6 +13,7 @@ import AdminLogin from './pages/admin/AdminLogin';
 import AdminLayout from './pages/admin/AdminLayout';
 import AdminCatalogs from './pages/admin/AdminCatalogs';
 import AdminProducts from './pages/admin/AdminProducts';
+import AdminPromotions from './pages/admin/AdminPromotions';
 
 function PublicLayout() {
   return (
@@ -64,15 +65,7 @@ export default function App() {
                 />
                 <Route path="productos" element={<AdminProducts />} />
                 <Route path="catalogos" element={<AdminCatalogs />} />
-                <Route
-                  path="promociones"
-                  element={
-                    <AdminPlaceholder
-                      title="Promociones"
-                      desc="Publica y gestiona ofertas vigentes."
-                    />
-                  }
-                />
+                <Route path="promociones" element={<AdminPromotions />} />
                 <Route
                   path="optometrista"
                   element={

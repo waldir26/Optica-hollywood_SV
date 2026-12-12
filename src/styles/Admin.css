@@ -786,3 +786,13 @@
         grid-template-columns: 1fr;
     }
 }
+
+.admin-promo-dates {
+    margin-top: auto;
+    padding-top: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
