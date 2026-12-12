@@ -1,44 +1,70 @@
 import { useEffect, useState } from 'react';
 import { Clock, MapPin, MessageCircle, Phone, X } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 import { buildWhatsAppLink } from '../config/siteConfig';
 import '../styles/Location.css';
 
 const LOCATION_DATA = {
-  address: 'Dirección principal de Hollywood Óptica, El Salvador',
-  reference: 'Punto de referencia cercano para llegar fácilmente.',
-  phoneDisplay: '+503 0000-0000',
+  address: '5ta calle poniente y 9a Av. sur #602 Bo. La Merced San Miguel , 503',
+  phoneDisplay: '+503 6311-4047',
   mapsEmbedUrl:
     'https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d265.0996479901938!2d-88.18271182613303!3d13.478073136993311!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e1!3m2!1ses-419!2ssv!4v1796960083508!5m2!1ses-419!2ssv',
 };
 
-// Respaldo temporal mientras conectamos la galería del local con Supabase
-const FALLBACK_GALLERY = [
-  {
-    id: 1,
-    tipo: 'imagen',
-    titulo: 'Área de exhibición de aros',
-    url: 'https://images.unsplash.com/photo-1556740749-887f6717d7e4?auto=format&fit=crop&w=900&q=80',
-  },
-  {
-    id: 2,
-    tipo: 'imagen',
-    titulo: 'Sala de examen visual',
-    url: 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=900&q=80',
-  },
-  {
-    id: 3,
-    tipo: 'imagen',
-    titulo: 'Atención personalizada',
-    url: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=900&q=80',
-  },
-];
+function normalizeMediaItem(item) {
+  const rawType = String(item.type || item.tipo || item.media_type || '')
+    .toLowerCase()
+    .trim();
+  const url = item.url || item.media_url || item.image_url || '';
+  const isVideo =
+    rawType === 'video' ||
+    rawType.startsWith('video/') ||
+    /\.(mp4|webm|ogg|mov)(\?|$)/i.test(url);
+
+  return {
+    id: item.id,
+    tipo: isVideo ? 'video' : 'imagen',
+    titulo: item.title || item.titulo || item.caption || '',
+    url,
+  };
+}
 
 export default function Location() {
+  const [gallery, setGallery] = useState([]);
+  const [loadingMedia, setLoadingMedia] = useState(true);
+  const [mediaError, setMediaError] = useState('');
   const [selectedImage, setSelectedImage] = useState(null);
 
   const whatsappLink = buildWhatsAppLink(
     'Hola, me gustaría recibir indicaciones para llegar a Hollywood Óptica.'
   );
+
+  useEffect(() => {
+    let active = true;
+
+    supabase
+      .from('local_media')
+      .select('*')
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: false })
+      .then(({ data, error: fetchErr }) => {
+        if (!active) return;
+        if (fetchErr) {
+          setMediaError('No se pudo cargar la galería del local.');
+        } else {
+          const validItems = (data || [])
+            .map(normalizeMediaItem)
+            .filter((item) => Boolean(item.url));
+          setGallery(validItems);
+        }
+        setLoadingMedia(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!selectedImage) return;
@@ -136,17 +162,29 @@ export default function Location() {
           </div>
         </div>
 
-        {FALLBACK_GALLERY.length > 0 && (
-          <div className="location-gallery-section">
-            <div className="location-gallery-header">
-              <p className="location-eyebrow">Galería</p>
-              <h2 className="location-gallery-title">
-                Conoce nuestras instalaciones
-              </h2>
-            </div>
+        <div className="location-gallery-section">
+          <div className="location-gallery-header">
+            <p className="location-eyebrow">Galería</p>
+            <h2 className="location-gallery-title">
+              Conoce nuestras instalaciones
+            </h2>
+          </div>
 
+          {mediaError ? (
+            <div className="location-empty">
+              <p>{mediaError}</p>
+            </div>
+          ) : loadingMedia ? (
+            <div className="location-empty">
+              <p>Cargando galería del local...</p>
+            </div>
+          ) : gallery.length === 0 ? (
+            <div className="location-empty">
+              <p>Aún no hay fotos o videos publicados del local.</p>
+            </div>
+          ) : (
             <div className="location-gallery-grid">
-              {FALLBACK_GALLERY.map((item) => (
+              {gallery.map((item) => (
                 <figure key={item.id} className="gallery-card">
                   <div className="gallery-media">
                     {item.tipo === 'video' ? (
@@ -181,8 +219,8 @@ export default function Location() {
                 </figure>
               ))}
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {selectedImage && (
