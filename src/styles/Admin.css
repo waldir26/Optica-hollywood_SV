@@ -1000,3 +1000,117 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* Dashboard Resumen */
+.admin-dash-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.admin-kpi-link {
+    text-decoration: none;
+    transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.admin-kpi-link:hover {
+    transform: translateY(-2px);
+    border-color: var(--gold-accent);
+}
+
+.admin-kpi-sub {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.admin-quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.admin-quick-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 15px;
+    border-radius: var(--radius-pill);
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    font-size: 0.86rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+.admin-quick-btn:hover {
+    border-color: var(--gold-accent);
+    color: var(--gold-accent);
+}
+
+.admin-dash-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.admin-dash-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    border-radius: 20px;
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+}
+
+.admin-dash-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.admin-dash-more {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--gold-accent);
+    text-decoration: none;
+}
+
+.admin-dash-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.admin-dash-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+}
+
+@media (max-width: 960px) {
+    .admin-dash-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 720px) {
+    .admin-dash-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 480px) {
+    .admin-dash-kpis {
+        grid-template-columns: 1fr;
+    }
+}

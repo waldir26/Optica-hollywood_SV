@@ -11,6 +11,7 @@ import Optometrist from './pages/Optometrist';
 import Location from './pages/Location';
 import AdminLogin from './pages/admin/AdminLogin';
 import AdminLayout from './pages/admin/AdminLayout';
+import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminCatalogs from './pages/admin/AdminCatalogs';
 import AdminProducts from './pages/admin/AdminProducts';
 import AdminPromotions from './pages/admin/AdminPromotions';
@@ -27,15 +28,6 @@ function PublicLayout() {
       </main>
       <MobileDock />
     </>
-  );
-}
-
-function AdminPlaceholder({ title, desc }) {
-  return (
-    <div>
-      <h1 className="admin-page-title">{title}</h1>
-      <p className="admin-page-desc">{desc}</p>
-    </div>
   );
 }
 
@@ -57,15 +49,7 @@ export default function App() {
 
             <Route element={<ProtectedRoute />}>
               <Route path="/admin" element={<AdminLayout />}>
-                <Route
-                  index
-                  element={
-                    <AdminPlaceholder
-                      title="Resumen"
-                      desc="Bienvenido al panel de Hollywood Óptica."
-                    />
-                  }
-                />
+                <Route index element={<AdminDashboard />} />
                 <Route path="productos" element={<AdminProducts />} />
                 <Route path="catalogos" element={<AdminCatalogs />} />
                 <Route path="promociones" element={<AdminPromotions />} />
