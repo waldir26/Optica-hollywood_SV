@@ -1,0 +1,804 @@
+import { useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  Eye,
+  EyeOff,
+  ImagePlus,
+  Pencil,
+  Plus,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { supabase } from '../../lib/supabase';
+import { deleteMediaByUrl, uploadMedia } from '../../lib/storage';
+
+const GENDER_OPTIONS = [
+  { value: 'hombre', label: 'Hombre' },
+  { value: 'mujer', label: 'Mujer' },
+  { value: 'nino', label: 'Niño' },
+  { value: 'nina', label: 'Niña' },
+  { value: 'unisex', label: 'Unisex' },
+  { value: 'na', label: 'No aplica' },
+];
+
+const ANGLE_OPTIONS = [
+  { value: 'front', label: 'Frente' },
+  { value: 'back', label: 'Atrás' },
+  { value: 'left', label: 'Izquierda' },
+  { value: 'right', label: 'Derecha' },
+  { value: 'extra', label: 'Detalle / Extra' },
+];
+
+const INITIAL_FORM = {
+  name: '',
+  description: '',
+  price: '',
+  brand_id: '',
+  category_id: '',
+  frame_type_id: '',
+  gender: 'unisex',
+  is_active: true,
+  is_featured: false,
+};
+
+export default function AdminProducts() {
+  const [products, setProducts] = useState([]);
+  const [brands, setBrands] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [frameTypes, setFrameTypes] = useState([]);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  // Modal de crear / editar
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [form, setForm] = useState(INITIAL_FORM);
+
+  // Imágenes existentes (al editar) y nuevas por subir
+  const [existingImages, setExistingImages] = useState([]);
+  const [imagesToDelete, setImagesToDelete] = useState([]);
+  const [newImages, setNewImages] = useState([]); // { id, file, preview, angle, sortOrder }
+  const [saving, setSaving] = useState(false);
+
+  // Modal de confirmación para eliminar producto
+  const [productToDelete, setProductToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const loadCatalogsAndProducts = async () => {
+    setLoading(true);
+    setError('');
+
+    const [
+      { data: brandsData, error: brandsErr },
+      { data: categoriesData, error: categoriesErr },
+      { data: frameTypesData, error: frameTypesErr },
+      { data: productsData, error: productsErr },
+    ] = await Promise.all([
+      supabase.from('brands').select('id, name').order('name'),
+      supabase.from('categories').select('id, name').order('name'),
+      supabase.from('frame_types').select('id, name').order('name'),
+      supabase
+        .from('products')
+        .select(
+          `
+          *,
+          brands ( id, name ),
+          categories ( id, name ),
+          frame_types ( id, name ),
+          product_images ( id, angle, image_url, sort_order )
+        `
+        )
+        .order('created_at', { ascending: false }),
+    ]);
+
+    if (brandsErr || categoriesErr || frameTypesErr || productsErr) {
+      setError('No se pudieron cargar los productos o catálogos.');
+    } else {
+      setBrands(brandsData || []);
+      setCategories(categoriesData || []);
+      setFrameTypes(frameTypesData || []);
+
+      const normalized = (productsData || []).map((prod) => ({
+        ...prod,
+        product_images: [...(prod.product_images || [])].sort(
+          (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
+        ),
+      }));
+      setProducts(normalized);
+    }
+
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadCatalogsAndProducts();
+  }, []);
+
+  useEffect(() => {
+    if (!modalOpen && !productToDelete) return;
+
+    const handleKeyDown = (e) => {
+      if (e.key !== 'Escape') return;
+      if (productToDelete && !deleting) setProductToDelete(null);
+      if (modalOpen && !saving) closeModal();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [modalOpen, productToDelete, saving, deleting]);
+
+  const openCreateModal = () => {
+    setEditingProduct(null);
+    setForm(INITIAL_FORM);
+    setExistingImages([]);
+    setImagesToDelete([]);
+    setNewImages([]);
+    setError('');
+    setModalOpen(true);
+  };
+
+  const openEditModal = (product) => {
+    setEditingProduct(product);
+    setForm({
+      name: product.name || '',
+      description: product.description || '',
+      price: product.price !== null && product.price !== undefined ? String(product.price) : '',
+      brand_id: product.brand_id || '',
+      category_id: product.category_id || '',
+      frame_type_id: product.frame_type_id || '',
+      gender: product.gender || 'unisex',
+      is_active: Boolean(product.is_active),
+      is_featured: Boolean(product.is_featured),
+    });
+    setExistingImages(product.product_images || []);
+    setImagesToDelete([]);
+    setNewImages([]);
+    setError('');
+    setModalOpen(true);
+  };
+
+  const closeModal = () => {
+    if (saving) return;
+    newImages.forEach((img) => {
+      if (img.preview) URL.revokeObjectURL(img.preview);
+    });
+    setModalOpen(false);
+    setEditingProduct(null);
+    setForm(INITIAL_FORM);
+    setExistingImages([]);
+    setImagesToDelete([]);
+    setNewImages([]);
+  };
+
+  const handleFieldChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setForm((prev) => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value,
+    }));
+  };
+
+  const handleAddFiles = (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    const baseOrder = existingImages.length + newImages.length;
+    const usedAngles = new Set([
+      ...existingImages.map((i) => i.angle),
+      ...newImages.map((i) => i.angle),
+    ]);
+
+    const prepared = files.map((file, idx) => {
+      const nextAngle =
+        ANGLE_OPTIONS.find((opt) => !usedAngles.has(opt.value))?.value || 'extra';
+      usedAngles.add(nextAngle);
+
+      return {
+        id: `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+        file,
+        preview: URL.createObjectURL(file),
+        angle: nextAngle,
+        sortOrder: baseOrder + idx,
+      };
+    });
+
+    setNewImages((prev) => [...prev, ...prepared]);
+    e.target.value = '';
+  };
+
+  const handleNewImageAngle = (id, angle) => {
+    setNewImages((prev) =>
+      prev.map((img) => (img.id === id ? { ...img, angle } : img))
+    );
+  };
+
+  const handleRemoveNewImage = (id) => {
+    setNewImages((prev) => {
+      const target = prev.find((i) => i.id === id);
+      if (target?.preview) URL.revokeObjectURL(target.preview);
+      return prev.filter((i) => i.id !== id);
+    });
+  };
+
+  const handleMarkExistingForDelete = (img) => {
+    setExistingImages((prev) => prev.filter((i) => i.id !== img.id));
+    setImagesToDelete((prev) => [...prev, img]);
+  };
+
+  const handleExistingImageAngle = (id, angle) => {
+    setExistingImages((prev) =>
+      prev.map((img) => (img.id === id ? { ...img, angle } : img))
+    );
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const trimmedName = form.name.trim();
+    if (!trimmedName) return;
+
+    setSaving(true);
+    setError('');
+
+    try {
+      const parsedPrice =
+        form.price.trim() === '' ? null : Number(form.price.trim());
+
+      const payload = {
+        name: trimmedName,
+        description: form.description.trim() || null,
+        price: parsedPrice !== null && !Number.isNaN(parsedPrice) ? parsedPrice : null,
+        brand_id: form.brand_id || null,
+        category_id: form.category_id || null,
+        frame_type_id: form.frame_type_id || null,
+        gender: form.gender,
+        is_active: form.is_active,
+        is_featured: form.is_featured,
+      };
+
+      let productId = editingProduct?.id;
+
+      if (editingProduct) {
+        const { error: updateErr } = await supabase
+          .from('products')
+          .update(payload)
+          .eq('id', editingProduct.id);
+        if (updateErr) throw updateErr;
+      } else {
+        const { data: inserted, error: insertErr } = await supabase
+          .from('products')
+          .insert([payload])
+          .select('id')
+          .single();
+        if (insertErr) throw insertErr;
+        productId = inserted.id;
+      }
+
+      // 1. Eliminar imágenes marcadas
+      for (const img of imagesToDelete) {
+        await deleteMediaByUrl(img.image_url);
+        await supabase.from('product_images').delete().eq('id', img.id);
+      }
+
+      // 2. Actualizar ángulo / orden de imágenes existentes conservadas
+      for (let i = 0; i < existingImages.length; i += 1) {
+        const img = existingImages[i];
+        await supabase
+          .from('product_images')
+          .update({ angle: img.angle, sort_order: i })
+          .eq('id', img.id);
+      }
+
+      // 3. Subir e insertar nuevas imágenes multi-ángulo
+      if (newImages.length > 0) {
+        const uploadedRows = [];
+        for (let i = 0; i < newImages.length; i += 1) {
+          const item = newImages[i];
+          const url = await uploadMedia(item.file, `products/${productId}`);
+          uploadedRows.push({
+            product_id: productId,
+            angle: item.angle,
+            image_url: url,
+            sort_order: existingImages.length + i,
+          });
+        }
+
+        const { error: imgInsertErr } = await supabase
+          .from('product_images')
+          .insert(uploadedRows);
+        if (imgInsertErr) throw imgInsertErr;
+      }
+
+      closeModal();
+      await loadCatalogsAndProducts();
+    } catch (err) {
+      setError(err.message || 'No se pudo guardar el producto.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmDeleteProduct = async () => {
+    if (!productToDelete) return;
+    setDeleting(true);
+    setError('');
+
+    try {
+      const imgs = productToDelete.product_images || [];
+      for (const img of imgs) {
+        await deleteMediaByUrl(img.image_url);
+      }
+
+      const { error: delErr } = await supabase
+        .from('products')
+        .delete()
+        .eq('id', productToDelete.id);
+      if (delErr) throw delErr;
+
+      setProducts((prev) => prev.filter((p) => p.id !== productToDelete.id));
+      setProductToDelete(null);
+    } catch {
+      setError('No se pudo eliminar el producto.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const getCoverImage = (product) => {
+    const imgs = product.product_images || [];
+    const front = imgs.find((i) => i.angle === 'front');
+    return front?.image_url || imgs[0]?.image_url || null;
+  };
+
+  return (
+    <div className="admin-section">
+      <div className="admin-section-header">
+        <div>
+          <h1 className="admin-page-title">Productos</h1>
+          <p className="admin-page-desc">
+            Gestiona el catálogo de aros y accesorios con imágenes por ángulo.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={openCreateModal}
+        >
+          <Plus size={18} strokeWidth={2} />
+          <span>Nuevo producto</span>
+        </button>
+      </div>
+
+      {error && <div className="admin-error">{error}</div>}
+
+      {loading ? (
+        <div className="admin-empty-box">Cargando productos...</div>
+      ) : products.length === 0 ? (
+        <div className="admin-empty-box">
+          Todavía no hay productos registrados. Crea el primero desde el botón superior.
+        </div>
+      ) : (
+        <div className="admin-products-grid">
+          {products.map((product) => {
+            const cover = getCoverImage(product);
+            const imgCount = product.product_images?.length || 0;
+
+            return (
+              <article key={product.id} className="admin-product-card">
+                <div className="admin-product-media">
+                  {cover ? (
+                    <img
+                      src={cover}
+                      alt={product.name}
+                      className="admin-product-img"
+                    />
+                  ) : (
+                    <div className="admin-product-noimg">Sin foto</div>
+                  )}
+
+                  <div className="admin-product-badges">
+                    <span
+                      className={`admin-badge ${
+                        product.is_active ? 'is-success' : 'is-muted'
+                      }`}
+                    >
+                      {product.is_active ? 'Activo' : 'Oculto'}
+                    </span>
+                    {product.is_featured && (
+                      <span className="admin-badge is-gold">Destacado</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="admin-product-body">
+                  <span className="admin-product-brand">
+                    {product.brands?.name || 'Sin marca'}
+                  </span>
+                  <h2 className="admin-product-title">{product.name}</h2>
+
+                  <p className="admin-product-meta">
+                    {[
+                      product.categories?.name,
+                      product.frame_types?.name,
+                      GENDER_OPTIONS.find((g) => g.value === product.gender)?.label,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') || 'Sin clasificación'}
+                  </p>
+
+                  <div className="admin-product-price-row">
+                    <span className="admin-product-price">
+                      {product.price !== null && product.price !== undefined
+                        ? `$${Number(product.price).toFixed(2)}`
+                        : 'Consultar por WhatsApp'}
+                    </span>
+                    <span className="admin-product-count">
+                      {imgCount} {imgCount === 1 ? 'foto' : 'fotos'}
+                    </span>
+                  </div>
+
+                  <div className="admin-product-actions">
+                    <button
+                      type="button"
+                      className="admin-icon-btn"
+                      onClick={() => openEditModal(product)}
+                      aria-label={`Editar ${product.name}`}
+                    >
+                      <Pencil size={16} strokeWidth={2} />
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-icon-btn is-danger"
+                      onClick={() => setProductToDelete(product)}
+                      aria-label={`Eliminar ${product.name}`}
+                    >
+                      <Trash2 size={16} strokeWidth={2} />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Modal Crear / Editar Producto */}
+      {modalOpen && (
+        <div
+          className="admin-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          onClick={closeModal}
+        >
+          <div
+            className="admin-modal admin-modal-lg"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="admin-modal-header">
+              <h2 className="admin-modal-title">
+                {editingProduct ? 'Editar producto' : 'Nuevo producto'}
+              </h2>
+              <button
+                type="button"
+                className="admin-icon-btn"
+                onClick={closeModal}
+                aria-label="Cerrar"
+              >
+                <X size={18} strokeWidth={2} />
+              </button>
+            </div>
+
+            <form className="admin-form" onSubmit={handleSubmit}>
+              <div className="admin-form-grid">
+                <div className="admin-field admin-field-full">
+                  <label htmlFor="prod-name" className="admin-label">
+                    Nombre del producto *
+                  </label>
+                  <input
+                    id="prod-name"
+                    name="name"
+                    type="text"
+                    className="admin-input"
+                    value={form.name}
+                    onChange={handleFieldChange}
+                    placeholder="Ej. Aviador Clásico Dorado"
+                    required
+                    autoFocus
+                  />
+                </div>
+
+                <div className="admin-field">
+                  <label htmlFor="prod-price" className="admin-label">
+                    Precio (opcional)
+                  </label>
+                  <input
+                    id="prod-price"
+                    name="price"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="admin-input"
+                    value={form.price}
+                    onChange={handleFieldChange}
+                    placeholder="Vacío = Consultar por WhatsApp"
+                  />
+                </div>
+
+                <div className="admin-field">
+                  <label htmlFor="prod-gender" className="admin-label">
+                    Género
+                  </label>
+                  <select
+                    id="prod-gender"
+                    name="gender"
+                    className="admin-input"
+                    value={form.gender}
+                    onChange={handleFieldChange}
+                  >
+                    {GENDER_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="admin-field">
+                  <label htmlFor="prod-brand" className="admin-label">
+                    Marca
+                  </label>
+                  <select
+                    id="prod-brand"
+                    name="brand_id"
+                    className="admin-input"
+                    value={form.brand_id}
+                    onChange={handleFieldChange}
+                  >
+                    <option value="">Seleccionar marca</option>
+                    {brands.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="admin-field">
+                  <label htmlFor="prod-category" className="admin-label">
+                    Categoría
+                  </label>
+                  <select
+                    id="prod-category"
+                    name="category_id"
+                    className="admin-input"
+                    value={form.category_id}
+                    onChange={handleFieldChange}
+                  >
+                    <option value="">Seleccionar categoría</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="admin-field admin-field-full">
+                  <label htmlFor="prod-frame" className="admin-label">
+                    Tipo de aro
+                  </label>
+                  <select
+                    id="prod-frame"
+                    name="frame_type_id"
+                    className="admin-input"
+                    value={form.frame_type_id}
+                    onChange={handleFieldChange}
+                  >
+                    <option value="">Seleccionar tipo de aro</option>
+                    {frameTypes.map((ft) => (
+                      <option key={ft.id} value={ft.id}>
+                        {ft.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="admin-field admin-field-full">
+                  <label htmlFor="prod-desc" className="admin-label">
+                    Descripción
+                  </label>
+                  <textarea
+                    id="prod-desc"
+                    name="description"
+                    rows={3}
+                    className="admin-input admin-textarea"
+                    value={form.description}
+                    onChange={handleFieldChange}
+                    placeholder="Material del aro, protección UV, detalles del modelo..."
+                  />
+                </div>
+              </div>
+
+              <div className="admin-checks-row">
+                <label className="admin-check-label">
+                  <input
+                    type="checkbox"
+                    name="is_active"
+                    checked={form.is_active}
+                    onChange={handleFieldChange}
+                  />
+                  <Eye size={16} />
+                  <span>Visible en catálogo</span>
+                </label>
+
+                <label className="admin-check-label">
+                  <input
+                    type="checkbox"
+                    name="is_featured"
+                    checked={form.is_featured}
+                    onChange={handleFieldChange}
+                  />
+                  <Sparkles size={16} />
+                  <span>Producto destacado</span>
+                </label>
+              </div>
+
+              {/* Imágenes multi-ángulo */}
+              <div className="admin-field">
+                <label className="admin-label">
+                  Imágenes multi-ángulo (frente, atrás, lados, detalle)
+                </label>
+
+                <label className="admin-file-drop">
+                  <ImagePlus size={18} strokeWidth={1.9} />
+                  <span>Seleccionar una o varias fotos</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleAddFiles}
+                    hidden
+                  />
+                </label>
+
+                {existingImages.length > 0 && (
+                  <div className="admin-angles-list">
+                    {existingImages.map((img) => (
+                      <div key={img.id} className="admin-angle-row">
+                        <img
+                          src={img.image_url}
+                          alt={img.angle}
+                          className="admin-angle-thumb"
+                        />
+                        <select
+                          className="admin-input admin-angle-select"
+                          value={img.angle}
+                          onChange={(e) =>
+                            handleExistingImageAngle(img.id, e.target.value)
+                          }
+                        >
+                          {ANGLE_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          className="admin-icon-btn is-danger"
+                          onClick={() => handleMarkExistingForDelete(img)}
+                          aria-label="Quitar imagen"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {newImages.length > 0 && (
+                  <div className="admin-angles-list">
+                    {newImages.map((img) => (
+                      <div key={img.id} className="admin-angle-row">
+                        <img
+                          src={img.preview}
+                          alt={img.angle}
+                          className="admin-angle-thumb"
+                        />
+                        <select
+                          className="admin-input admin-angle-select"
+                          value={img.angle}
+                          onChange={(e) =>
+                            handleNewImageAngle(img.id, e.target.value)
+                          }
+                        >
+                          {ANGLE_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          className="admin-icon-btn is-danger"
+                          onClick={() => handleRemoveNewImage(img.id)}
+                          aria-label="Quitar nueva imagen"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="admin-modal-actions">
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={closeModal}
+                  disabled={saving}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={saving}
+                >
+                  {saving ? 'Guardando...' : 'Guardar producto'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Confirmación de Eliminación */}
+      {productToDelete && (
+        <div
+          className="admin-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => !deleting && setProductToDelete(null)}
+        >
+          <div
+            className="admin-modal admin-confirm-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="admin-confirm-icon">
+              <AlertTriangle size={24} strokeWidth={2} />
+            </div>
+
+            <h2 className="admin-confirm-title">¿Eliminar producto?</h2>
+            <p className="admin-confirm-text">
+              Vas a eliminar <strong>"{productToDelete.name}"</strong> junto con
+              sus imágenes asociadas. Esta acción no se puede deshacer.
+            </p>
+
+            <div className="admin-confirm-actions">
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => setProductToDelete(null)}
+                disabled={deleting}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn admin-btn-danger"
+                onClick={confirmDeleteProduct}
+                disabled={deleting}
+              >
+                {deleting ? 'Eliminando...' : 'Sí, eliminar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

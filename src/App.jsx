@@ -12,6 +12,7 @@ import Location from './pages/Location';
 import AdminLogin from './pages/admin/AdminLogin';
 import AdminLayout from './pages/admin/AdminLayout';
 import AdminCatalogs from './pages/admin/AdminCatalogs';
+import AdminProducts from './pages/admin/AdminProducts';
 
 function PublicLayout() {
   return (
@@ -61,15 +62,7 @@ export default function App() {
                     />
                   }
                 />
-                <Route
-                  path="productos"
-                  element={
-                    <AdminPlaceholder
-                      title="Productos"
-                      desc="Gestión del catálogo e imágenes multi-ángulo."
-                    />
-                  }
-                />
+                <Route path="productos" element={<AdminProducts />} />
                 <Route path="catalogos" element={<AdminCatalogs />} />
                 <Route
                   path="promociones"
