@@ -15,6 +15,7 @@ import AdminCatalogs from './pages/admin/AdminCatalogs';
 import AdminProducts from './pages/admin/AdminProducts';
 import AdminPromotions from './pages/admin/AdminPromotions';
 import AdminOptometrist from './pages/admin/AdminOptometrist';
+import AdminLocation from './pages/admin/AdminLocation';
 
 function PublicLayout() {
   return (
@@ -68,15 +69,7 @@ export default function App() {
                 <Route path="catalogos" element={<AdminCatalogs />} />
                 <Route path="promociones" element={<AdminPromotions />} />
                 <Route path="optometrista" element={<AdminOptometrist />} />
-                <Route
-                  path="local"
-                  element={
-                    <AdminPlaceholder
-                      title="Local y Horarios"
-                      desc="Gestiona la galería de fotos/videos y los horarios."
-                    />
-                  }
-                />
+                <Route path="local" element={<AdminLocation />} />
                 <Route
                   path="finanzas"
                   element={

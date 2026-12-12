@@ -796,3 +796,97 @@
     font-size: 0.78rem;
     color: var(--text-secondary);
 }
+
+/* Local y Horarios */
+.admin-subtitle {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.admin-hours-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 22px;
+    border-radius: 22px;
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+}
+
+.admin-hours-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.admin-hours-title-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--gold-accent);
+}
+
+.admin-success-banner {
+    padding: 10px 14px;
+    border-radius: 12px;
+    background-color: rgba(22, 163, 74, 0.12);
+    border: 1px solid rgba(22, 163, 74, 0.35);
+    color: #15803d;
+    font-size: 0.88rem;
+    font-weight: 500;
+}
+
+.admin-hours-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.admin-hour-row {
+    display: grid;
+    grid-template-columns: 120px auto 1fr;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+}
+
+.admin-hour-day {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.admin-hour-times {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.admin-time-input {
+    width: auto;
+    min-height: 38px;
+    padding: 6px 10px;
+}
+
+.admin-hour-sep {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+@media (max-width: 640px) {
+    .admin-hour-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .admin-hour-times {
+        justify-content: flex-start;
+    }
+}
