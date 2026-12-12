@@ -1,30 +1,59 @@
 import { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase';
 import '../styles/BrandCarousel.css';
 
-// Respaldo temporal mientras se cargan las marcas reales desde Supabase
-const FALLBACK_BRANDS = [
-  { id: 'ray-ban', nombre: 'Ray-Ban', logo_url: null },
-  { id: 'oakley', nombre: 'Oakley', logo_url: null },
-  { id: 'vogue', nombre: 'Vogue', logo_url: null },
-  { id: 'carrera', nombre: 'Carrera', logo_url: null },
-  { id: 'lacoste', nombre: 'Lacoste', logo_url: null },
-  { id: 'hugo-boss', nombre: 'Hugo Boss', logo_url: null },
-  { id: 'guess', nombre: 'Guess', logo_url: null },
-];
-
 export default function BrandCarousel() {
-  const [brands, setBrands] = useState(FALLBACK_BRANDS);
+  const [brands, setBrands] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Aquí conectaremos la consulta a Supabase (tabla `marcas`)
-    // Ejemplo:
-    // const { data } = await supabase.from('marcas').select('id, nombre, logo_url').eq('activa', true);
-    // if (data?.length) setBrands(data);
-    setBrands(FALLBACK_BRANDS);
+    let active = true;
+
+    supabase
+      .from('brands')
+      .select('*')
+      .order('name', { ascending: true })
+      .then(({ data, error }) => {
+        if (!active) return;
+
+        if (!error && data) {
+          const uniqueMap = new Map();
+
+          data
+            .filter((b) => b.is_active !== false && b.activa !== false)
+            .forEach((b) => {
+              const nombre = String(b.name || b.nombre || '').trim();
+              const logo_url = b.logo_url || b.logo || null;
+              if (!nombre && !logo_url) return;
+
+              const key = nombre.toLowerCase();
+              const existing = uniqueMap.get(key);
+
+              // Si ya existe, la reemplazamos solo si la nueva sí trae logo
+              if (!existing || (!existing.logo_url && logo_url)) {
+                uniqueMap.set(key, {
+                  id: b.id,
+                  nombre,
+                  logo_url,
+                });
+              }
+            });
+
+          setBrands(Array.from(uniqueMap.values()));
+        }
+
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  // Duplicamos la lista para lograr el bucle infinito sin cortes
-  const marqueeItems = [...brands, ...brands];
+  if (loading || brands.length === 0) return null;
+
+  const shouldAnimate = brands.length >= 4;
+  const displayItems = shouldAnimate ? [...brands, ...brands] : brands;
 
   return (
     <section className="brands-section" aria-label="Marcas disponibles">
@@ -35,12 +64,9 @@ export default function BrandCarousel() {
         </div>
 
         <div className="brands-marquee">
-          <div className="brands-track">
-            {marqueeItems.map((brand, index) => (
-              <div
-                key={`${brand.id}-${index}`}
-                className="brand-card"
-              >
+          <div className={`brands-track ${shouldAnimate ? '' : 'is-static'}`}>
+            {displayItems.map((brand, index) => (
+              <div key={`${brand.id}-${index}`} className="brand-card">
                 {brand.logo_url ? (
                   <img
                     src={brand.logo_url}

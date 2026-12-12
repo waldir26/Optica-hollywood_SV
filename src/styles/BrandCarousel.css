@@ -50,6 +50,13 @@
     animation: brandsScroll 28s linear infinite;
 }
 
+.brands-track.is-static {
+    animation: none;
+    justify-content: center;
+    flex-wrap: wrap;
+    width: 100%;
+}
+
 .brands-marquee:hover .brands-track {
     animation-play-state: paused;
 }
@@ -58,9 +65,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 170px;
-    height: 76px;
-    padding: 0 24px;
+    min-width: 180px;
+    height: 84px;
+    padding: 12px 22px;
     border-radius: 20px;
     background-color: var(--bg-elevated);
     border: 1px solid var(--border-color);
@@ -73,12 +80,13 @@
 }
 
 .brand-logo {
-    max-height: 36px;
-    max-width: 120px;
+    max-height: 54px;
+    max-width: 145px;
     width: auto;
+    height: auto;
     object-fit: contain;
     filter: grayscale(100%);
-    opacity: 0.8;
+    opacity: 0.85;
     transition: filter 200ms ease, opacity 200ms ease;
 }
 
@@ -140,10 +148,15 @@
     }
 
     .brand-card {
-        min-width: 142px;
-        height: 64px;
-        padding: 0 18px;
+        min-width: 150px;
+        height: 70px;
+        padding: 10px 16px;
         border-radius: 16px;
+    }
+
+    .brand-logo {
+        max-height: 42px;
+        max-width: 120px;
     }
 
     .brand-name {
