@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Film,
-  Image as ImageIcon,
   Pencil,
   Plus,
   Trash2,
@@ -38,7 +37,7 @@ export default function AdminOptometrist() {
   const [profileToDelete, setProfileToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  const fetchProfiles = async () => {
+  const loadProfiles = useCallback(async () => {
     setLoading(true);
     setError('');
     const { data, error: fetchErr } = await supabase
@@ -52,10 +51,40 @@ export default function AdminOptometrist() {
       setProfiles(data || []);
     }
     setLoading(false);
-  };
+  }, []);
+
+  const closeModal = useCallback(() => {
+    if (saving) return;
+    if (mediaPreview && mediaFile) {
+      URL.revokeObjectURL(mediaPreview);
+    }
+    setModalOpen(false);
+    setEditingProfile(null);
+    setForm(INITIAL_FORM);
+    setMediaFile(null);
+    setMediaPreview('');
+  }, [saving, mediaPreview, mediaFile]);
 
   useEffect(() => {
-    fetchProfiles();
+    let active = true;
+
+    supabase
+      .from('optometrists')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .then(({ data, error: fetchErr }) => {
+        if (!active) return;
+        if (fetchErr) {
+          setError('No se pudo cargar la información del optometrista.');
+        } else {
+          setProfiles(data || []);
+        }
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -69,7 +98,7 @@ export default function AdminOptometrist() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [modalOpen, profileToDelete, saving, deleting]);
+  }, [modalOpen, profileToDelete, saving, deleting, closeModal]);
 
   const openCreateModal = () => {
     setEditingProfile(null);
@@ -94,18 +123,6 @@ export default function AdminOptometrist() {
     setMediaPreview(profile.media_url || '');
     setError('');
     setModalOpen(true);
-  };
-
-  const closeModal = () => {
-    if (saving) return;
-    if (mediaPreview && mediaFile) {
-      URL.revokeObjectURL(mediaPreview);
-    }
-    setModalOpen(false);
-    setEditingProfile(null);
-    setForm(INITIAL_FORM);
-    setMediaFile(null);
-    setMediaPreview('');
   };
 
   const handleFieldChange = (e) => {
@@ -170,7 +187,7 @@ export default function AdminOptometrist() {
       }
 
       closeModal();
-      await fetchProfiles();
+      await loadProfiles();
     } catch (err) {
       setError(err.message || 'No se pudo guardar el perfil.');
     } finally {

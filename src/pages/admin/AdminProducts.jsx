@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Eye,
-  EyeOff,
   ImagePlus,
   Pencil,
   Plus,
@@ -66,7 +65,7 @@ export default function AdminProducts() {
   const [productToDelete, setProductToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  const loadCatalogsAndProducts = async () => {
+  const loadCatalogsAndProducts = useCallback(async () => {
     setLoading(true);
     setError('');
 
@@ -110,10 +109,72 @@ export default function AdminProducts() {
     }
 
     setLoading(false);
-  };
+  }, []);
+
+  const closeModal = useCallback(() => {
+    if (saving) return;
+    newImages.forEach((img) => {
+      if (img.preview) URL.revokeObjectURL(img.preview);
+    });
+    setModalOpen(false);
+    setEditingProduct(null);
+    setForm(INITIAL_FORM);
+    setExistingImages([]);
+    setImagesToDelete([]);
+    setNewImages([]);
+  }, [saving, newImages]);
 
   useEffect(() => {
-    loadCatalogsAndProducts();
+    let active = true;
+
+    Promise.all([
+      supabase.from('brands').select('id, name').order('name'),
+      supabase.from('categories').select('id, name').order('name'),
+      supabase.from('frame_types').select('id, name').order('name'),
+      supabase
+        .from('products')
+        .select(
+          `
+          *,
+          brands ( id, name ),
+          categories ( id, name ),
+          frame_types ( id, name ),
+          product_images ( id, angle, image_url, sort_order )
+        `
+        )
+        .order('created_at', { ascending: false }),
+    ]).then(
+      ([
+        { data: brandsData, error: brandsErr },
+        { data: categoriesData, error: categoriesErr },
+        { data: frameTypesData, error: frameTypesErr },
+        { data: productsData, error: productsErr },
+      ]) => {
+        if (!active) return;
+
+        if (brandsErr || categoriesErr || frameTypesErr || productsErr) {
+          setError('No se pudieron cargar los productos o catálogos.');
+        } else {
+          setBrands(brandsData || []);
+          setCategories(categoriesData || []);
+          setFrameTypes(frameTypesData || []);
+
+          const normalized = (productsData || []).map((prod) => ({
+            ...prod,
+            product_images: [...(prod.product_images || [])].sort(
+              (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
+            ),
+          }));
+          setProducts(normalized);
+        }
+
+        setLoading(false);
+      }
+    );
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -127,7 +188,7 @@ export default function AdminProducts() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [modalOpen, productToDelete, saving, deleting]);
+  }, [modalOpen, productToDelete, saving, deleting, closeModal]);
 
   const openCreateModal = () => {
     setEditingProduct(null);
@@ -157,19 +218,6 @@ export default function AdminProducts() {
     setNewImages([]);
     setError('');
     setModalOpen(true);
-  };
-
-  const closeModal = () => {
-    if (saving) return;
-    newImages.forEach((img) => {
-      if (img.preview) URL.revokeObjectURL(img.preview);
-    });
-    setModalOpen(false);
-    setEditingProduct(null);
-    setForm(INITIAL_FORM);
-    setExistingImages([]);
-    setImagesToDelete([]);
-    setNewImages([]);
   };
 
   const handleFieldChange = (e) => {

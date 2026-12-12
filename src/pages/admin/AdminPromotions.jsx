@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Calendar,
@@ -37,7 +37,7 @@ export default function AdminPromotions() {
   const [promoToDelete, setPromoToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  const fetchPromotions = async () => {
+  const loadPromotions = useCallback(async () => {
     setLoading(true);
     setError('');
     const { data, error: fetchErr } = await supabase
@@ -51,10 +51,40 @@ export default function AdminPromotions() {
       setPromotions(data || []);
     }
     setLoading(false);
-  };
+  }, []);
+
+  const closeModal = useCallback(() => {
+    if (saving) return;
+    if (imagePreview && imageFile) {
+      URL.revokeObjectURL(imagePreview);
+    }
+    setModalOpen(false);
+    setEditingPromo(null);
+    setForm(INITIAL_FORM);
+    setImageFile(null);
+    setImagePreview('');
+  }, [saving, imagePreview, imageFile]);
 
   useEffect(() => {
-    fetchPromotions();
+    let active = true;
+
+    supabase
+      .from('promotions')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .then(({ data, error: fetchErr }) => {
+        if (!active) return;
+        if (fetchErr) {
+          setError('No se pudieron cargar las promociones.');
+        } else {
+          setPromotions(data || []);
+        }
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -68,7 +98,7 @@ export default function AdminPromotions() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [modalOpen, promoToDelete, saving, deleting]);
+  }, [modalOpen, promoToDelete, saving, deleting, closeModal]);
 
   const openCreateModal = () => {
     setEditingPromo(null);
@@ -93,18 +123,6 @@ export default function AdminPromotions() {
     setImagePreview(promo.image_url || '');
     setError('');
     setModalOpen(true);
-  };
-
-  const closeModal = () => {
-    if (saving) return;
-    if (imagePreview && imageFile) {
-      URL.revokeObjectURL(imagePreview);
-    }
-    setModalOpen(false);
-    setEditingPromo(null);
-    setForm(INITIAL_FORM);
-    setImageFile(null);
-    setImagePreview('');
   };
 
   const handleFieldChange = (e) => {
@@ -167,7 +185,7 @@ export default function AdminPromotions() {
       }
 
       closeModal();
-      await fetchPromotions();
+      await loadPromotions();
     } catch (err) {
       setError(err.message || 'No se pudo guardar la promoción.');
     } finally {
