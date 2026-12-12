@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
+import { AlertTriangle, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { deleteMediaByUrl, uploadMedia } from '../../lib/storage';
 
@@ -15,13 +15,17 @@ export default function AdminCatalogs() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Estado del modal
+  // Modal de crear / editar
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [name, setName] = useState('');
   const [logoFile, setLogoFile] = useState(null);
   const [logoPreview, setLogoPreview] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // Modal de confirmación para eliminar
+  const [itemToDelete, setItemToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const currentTab = TABS.find((t) => t.key === activeTab);
 
@@ -44,6 +48,19 @@ export default function AdminCatalogs() {
   useEffect(() => {
     fetchItems(activeTab);
   }, [activeTab]);
+
+  useEffect(() => {
+    if (!modalOpen && !itemToDelete) return;
+
+    const handleKeyDown = (e) => {
+      if (e.key !== 'Escape') return;
+      if (itemToDelete && !deleting) setItemToDelete(null);
+      if (modalOpen && !saving) closeModal();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [modalOpen, itemToDelete, saving, deleting]);
 
   const openCreateModal = () => {
     setEditingItem(null);
@@ -123,26 +140,28 @@ export default function AdminCatalogs() {
     }
   };
 
-  const handleDelete = async (item) => {
-    const confirmed = window.confirm(
-      `¿Eliminar "${item.name}" de ${currentTab.label}?`
-    );
-    if (!confirmed) return;
+  const confirmDelete = async () => {
+    if (!itemToDelete) return;
+    setDeleting(true);
+    setError('');
 
     try {
-      if (currentTab.hasLogo && item.logo_url) {
-        await deleteMediaByUrl(item.logo_url);
+      if (currentTab.hasLogo && itemToDelete.logo_url) {
+        await deleteMediaByUrl(itemToDelete.logo_url);
       }
 
       const { error: deleteError } = await supabase
         .from(activeTab)
         .delete()
-        .eq('id', item.id);
+        .eq('id', itemToDelete.id);
 
       if (deleteError) throw deleteError;
-      setItems((prev) => prev.filter((i) => i.id !== item.id));
+      setItems((prev) => prev.filter((i) => i.id !== itemToDelete.id));
+      setItemToDelete(null);
     } catch {
       setError('No se pudo eliminar el registro.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -216,7 +235,7 @@ export default function AdminCatalogs() {
                 <button
                   type="button"
                   className="admin-icon-btn is-danger"
-                  onClick={() => handleDelete(item)}
+                  onClick={() => setItemToDelete(item)}
                   aria-label={`Eliminar ${item.name}`}
                 >
                   <Trash2 size={16} strokeWidth={2} />
@@ -227,6 +246,7 @@ export default function AdminCatalogs() {
         </div>
       )}
 
+      {/* Modal Crear / Editar */}
       {modalOpen && (
         <div
           className="admin-modal-overlay"
@@ -234,10 +254,7 @@ export default function AdminCatalogs() {
           aria-modal="true"
           onClick={closeModal}
         >
-          <div
-            className="admin-modal"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="admin-modal" onClick={(e) => e.stopPropagation()}>
             <div className="admin-modal-header">
               <h2 className="admin-modal-title">
                 {editingItem
@@ -319,6 +336,52 @@ export default function AdminCatalogs() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Confirmación de Eliminación */}
+      {itemToDelete && (
+        <div
+          className="admin-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => !deleting && setItemToDelete(null)}
+        >
+          <div
+            className="admin-modal admin-confirm-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="admin-confirm-icon">
+              <AlertTriangle size={24} strokeWidth={2} />
+            </div>
+
+            <h2 className="admin-confirm-title">
+              ¿Eliminar {currentTab.singular}?
+            </h2>
+            <p className="admin-confirm-text">
+              Estás a punto de eliminar <strong>"{itemToDelete.name}"</strong> de{' '}
+              {currentTab.label}. Esta acción no se puede deshacer.
+            </p>
+
+            <div className="admin-confirm-actions">
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => setItemToDelete(null)}
+                disabled={deleting}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn admin-btn-danger"
+                onClick={confirmDelete}
+                disabled={deleting}
+              >
+                {deleting ? 'Eliminando...' : 'Sí, eliminar'}
+              </button>
+            </div>
           </div>
         </div>
       )}
