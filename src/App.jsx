@@ -16,6 +16,7 @@ import AdminProducts from './pages/admin/AdminProducts';
 import AdminPromotions from './pages/admin/AdminPromotions';
 import AdminOptometrist from './pages/admin/AdminOptometrist';
 import AdminLocation from './pages/admin/AdminLocation';
+import AdminFinances from './pages/admin/AdminFinances';
 
 function PublicLayout() {
   return (
@@ -70,15 +71,7 @@ export default function App() {
                 <Route path="promociones" element={<AdminPromotions />} />
                 <Route path="optometrista" element={<AdminOptometrist />} />
                 <Route path="local" element={<AdminLocation />} />
-                <Route
-                  path="finanzas"
-                  element={
-                    <AdminPlaceholder
-                      title="Finanzas"
-                      desc="Control privado de ingresos y egresos."
-                    />
-                  }
-                />
+                <Route path="finanzas" element={<AdminFinances />} />
               </Route>
             </Route>
           </Routes>
