@@ -14,6 +14,7 @@ import AdminLayout from './pages/admin/AdminLayout';
 import AdminCatalogs from './pages/admin/AdminCatalogs';
 import AdminProducts from './pages/admin/AdminProducts';
 import AdminPromotions from './pages/admin/AdminPromotions';
+import AdminOptometrist from './pages/admin/AdminOptometrist';
 
 function PublicLayout() {
   return (
@@ -66,15 +67,7 @@ export default function App() {
                 <Route path="productos" element={<AdminProducts />} />
                 <Route path="catalogos" element={<AdminCatalogs />} />
                 <Route path="promociones" element={<AdminPromotions />} />
-                <Route
-                  path="optometrista"
-                  element={
-                    <AdminPlaceholder
-                      title="Optometrista"
-                      desc="Edita el perfil y credenciales del especialista."
-                    />
-                  }
-                />
+                <Route path="optometrista" element={<AdminOptometrist />} />
                 <Route
                   path="local"
                   element={
