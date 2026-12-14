@@ -121,16 +121,16 @@ export default function HomeShowcase() {
         setStoreStatus(getTodayStatus(data));
       });
 
-    // 4. Foto del local
+    // 4. Foto del local (siempre toma la primera imagen subida)
     supabase
       .from('local_media')
       .select('*')
-      .eq('is_active', true)
-      .order('sort_order', { ascending: true })
-      .limit(5)
+      .order('created_at', { ascending: true })
+      .limit(10)
       .then(({ data }) => {
         if (!active || !data) return;
         const img = data.find((m) => {
+          if (m.is_active === false || m.activo === false) return false;
           const url = m.url || m.media_url || m.image_url || '';
           const type = String(m.type || m.media_type || '').toLowerCase();
           return url && !type.includes('video') && !/\.(mp4|webm|mov)(\?|$)/i.test(url);
