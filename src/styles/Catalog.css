@@ -196,18 +196,16 @@
 
 .product-media {
     position: relative;
-    aspect-ratio: 4 / 3;
-    background-color: var(--bg-primary);
+    width: 100%;
+    aspect-ratio: 1 / 1;
     overflow: hidden;
 }
 
 .product-image-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: block;
     width: 100%;
     height: 100%;
-    padding: 10px;
+    padding: 0;
     border: 0;
     background: transparent;
     cursor: zoom-in;
@@ -216,7 +214,8 @@
 .product-image {
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
+    object-position: center;
     display: block;
     transition: transform 300ms var(--ease-out);
 }
@@ -377,8 +376,8 @@
     position: fixed;
     inset: 0;
     z-index: 2000;
-    background-color: rgba(10, 12, 16, 0.85);
-    backdrop-filter: blur(6px);
+    background-color: rgba(10, 12, 16, 0.88);
+    backdrop-filter: blur(8px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -434,21 +433,20 @@
 
 .catalog-lightbox-stage {
     position: relative;
-    height: min(56vh, 480px);
-    border-radius: 16px;
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-color);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 12px;
+    width: min(100%, 520px);
+    aspect-ratio: 1 / 1;
+    max-height: 65vh;
+    margin: 0 auto;
+    border-radius: 18px;
+    padding: 0;
     overflow: hidden;
 }
 
 .catalog-lightbox-img {
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
     display: block;
 }
 
@@ -486,12 +484,12 @@
 .catalog-lightbox-thumb {
     width: 58px;
     height: 58px;
-    padding: 4px;
+    padding: 0;
     border-radius: 12px;
     border: 2px solid transparent;
-    background-color: var(--bg-primary);
     cursor: pointer;
     flex-shrink: 0;
+    overflow: hidden;
 }
 
 .catalog-lightbox-thumb.is-active {
@@ -501,7 +499,7 @@
 .catalog-lightbox-thumb img {
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
     display: block;
 }
 
@@ -568,7 +566,7 @@
     }
 
     .product-card:hover .product-image {
-        transform: scale(1.03);
+        transform: scale(1.04);
     }
 
     .product-expand-btn:hover,
@@ -626,10 +624,6 @@
 
     .product-card {
         border-radius: 16px;
-    }
-
-    .product-media {
-        aspect-ratio: 1 / 1;
     }
 
     .product-tag {
