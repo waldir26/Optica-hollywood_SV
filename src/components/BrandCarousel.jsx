@@ -12,6 +12,7 @@ export default function BrandCarousel() {
     supabase
       .from('brands')
       .select('*')
+      .eq('show_in_carousel', true)
       .order('name', { ascending: true })
       .then(({ data, error }) => {
         if (!active) return;

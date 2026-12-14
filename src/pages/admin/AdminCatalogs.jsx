@@ -4,9 +4,9 @@ import { supabase } from '../../lib/supabase';
 import { deleteMediaByUrl, uploadMedia } from '../../lib/storage';
 
 const TABS = [
-  { key: 'brands', label: 'Marcas', singular: 'marca', hasLogo: true },
-  { key: 'categories', label: 'Categorías', singular: 'categoría', hasLogo: false },
-  { key: 'frame_types', label: 'Tipos de Aro', singular: 'tipo de aro', hasLogo: false },
+  { key: 'brands', label: 'Marcas', singular: 'marca', hasLogo: true, hasCarouselOption: true },
+  { key: 'categories', label: 'Categorías', singular: 'categoría', hasLogo: false, hasCarouselOption: false },
+  { key: 'frame_types', label: 'Tipos de Aro', singular: 'tipo de aro', hasLogo: false, hasCarouselOption: false },
 ];
 
 export default function AdminCatalogs() {
@@ -19,6 +19,7 @@ export default function AdminCatalogs() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [name, setName] = useState('');
+  const [showInCarousel, setShowInCarousel] = useState(false);
   const [logoFile, setLogoFile] = useState(null);
   const [logoPreview, setLogoPreview] = useState('');
   const [saving, setSaving] = useState(false);
@@ -65,6 +66,7 @@ export default function AdminCatalogs() {
   const openCreateModal = () => {
     setEditingItem(null);
     setName('');
+    setShowInCarousel(false);
     setLogoFile(null);
     setLogoPreview('');
     setError('');
@@ -74,6 +76,7 @@ export default function AdminCatalogs() {
   const openEditModal = (item) => {
     setEditingItem(item);
     setName(item.name || '');
+    setShowInCarousel(Boolean(item.show_in_carousel));
     setLogoFile(null);
     setLogoPreview(item.logo_url || '');
     setError('');
@@ -85,6 +88,7 @@ export default function AdminCatalogs() {
     setModalOpen(false);
     setEditingItem(null);
     setName('');
+    setShowInCarousel(false);
     setLogoFile(null);
     setLogoPreview('');
   };
@@ -114,9 +118,13 @@ export default function AdminCatalogs() {
         logoUrl = await uploadMedia(logoFile, 'brands');
       }
 
-      const payload = currentTab.hasLogo
-        ? { name: trimmedName, logo_url: logoUrl }
-        : { name: trimmedName };
+      const payload = { name: trimmedName };
+      if (currentTab.hasLogo) {
+        payload.logo_url = logoUrl;
+      }
+      if (currentTab.hasCarouselOption) {
+        payload.show_in_carousel = showInCarousel;
+      }
 
       if (editingItem) {
         const { error: updateError } = await supabase
@@ -165,6 +173,13 @@ export default function AdminCatalogs() {
     }
   };
 
+  const carouselBrandNames =
+    currentTab.hasCarouselOption
+      ? items
+          .filter((item) => item.show_in_carousel)
+          .map((item) => item.name)
+      : [];
+
   return (
     <div className="admin-section">
       <div className="admin-section-header">
@@ -209,41 +224,59 @@ export default function AdminCatalogs() {
           No hay {currentTab.label.toLowerCase()} registradas todavía.
         </div>
       ) : (
-        <div className="admin-list-grid">
-          {items.map((item) => (
-            <div key={item.id} className="admin-item-card">
-              <div className="admin-item-info">
-                {currentTab.hasLogo && item.logo_url && (
-                  <img
-                    src={item.logo_url}
-                    alt={item.name}
-                    className="admin-brand-thumb"
-                  />
-                )}
-                <span className="admin-item-name">{item.name}</span>
-              </div>
+        <>
+          <div className="admin-list-grid">
+            {items.map((item) => (
+              <div key={item.id} className="admin-item-card">
+                <div className="admin-item-info">
+                  {currentTab.hasLogo && item.logo_url && (
+                    <img
+                      src={item.logo_url}
+                      alt={item.name}
+                      className="admin-brand-thumb"
+                    />
+                  )}
+                  <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                    <span className="admin-item-name">{item.name}</span>
+                    {currentTab.hasCarouselOption && item.show_in_carousel && (
+                      <small style={{ color: 'var(--gold-accent)', fontWeight: 600 }}>
+                        En carrusel
+                      </small>
+                    )}
+                  </div>
+                </div>
 
-              <div className="admin-item-actions">
-                <button
-                  type="button"
-                  className="admin-icon-btn"
-                  onClick={() => openEditModal(item)}
-                  aria-label={`Editar ${item.name}`}
-                >
-                  <Pencil size={16} strokeWidth={2} />
-                </button>
-                <button
-                  type="button"
-                  className="admin-icon-btn is-danger"
-                  onClick={() => setItemToDelete(item)}
-                  aria-label={`Eliminar ${item.name}`}
-                >
-                  <Trash2 size={16} strokeWidth={2} />
-                </button>
+                <div className="admin-item-actions">
+                  <button
+                    type="button"
+                    className="admin-icon-btn"
+                    onClick={() => openEditModal(item)}
+                    aria-label={`Editar ${item.name}`}
+                  >
+                    <Pencil size={16} strokeWidth={2} />
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-icon-btn is-danger"
+                    onClick={() => setItemToDelete(item)}
+                    aria-label={`Eliminar ${item.name}`}
+                  >
+                    <Trash2 size={16} strokeWidth={2} />
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+
+          {currentTab.hasCarouselOption && (
+            <p style={{ marginTop: '14px', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+              <strong style={{ color: 'var(--text-primary)' }}>En el carrusel:</strong>{' '}
+              {carouselBrandNames.length > 0
+                ? carouselBrandNames.join(', ')
+                : 'Ninguna marca seleccionada aún.'}
+            </p>
+          )}
+        </>
       )}
 
       {/* Modal Crear / Editar */}
@@ -293,6 +326,19 @@ export default function AdminCatalogs() {
                   autoFocus
                 />
               </div>
+
+              {currentTab.hasCarouselOption && (
+                <div className="admin-field">
+                  <label className="admin-checkbox-row">
+                    <input
+                      type="checkbox"
+                      checked={showInCarousel}
+                      onChange={(e) => setShowInCarousel(e.target.checked)}
+                    />
+                    <span>Mostrar en el carrusel del Home</span>
+                  </label>
+                </div>
+              )}
 
               {currentTab.hasLogo && (
                 <div className="admin-field">
