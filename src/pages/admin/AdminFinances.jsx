@@ -17,8 +17,9 @@ const INITIAL_FORM = {
   type: 'income',
   amount: '',
   category: '',
-  notes: '',
-  transaction_date: todayISO(),
+  concept: '',
+  payment_method: 'efectivo',
+  movement_date: todayISO(),
 };
 
 function formatMoney(value) {
@@ -50,9 +51,9 @@ export default function AdminFinances() {
     setError('');
 
     const { data, error: fetchErr } = await supabase
-      .from('financial_transactions')
+      .from('cash_movements')
       .select('*')
-      .order('transaction_date', { ascending: false })
+      .order('movement_date', { ascending: false })
       .order('created_at', { ascending: false });
 
     if (fetchErr) {
@@ -68,16 +69,16 @@ export default function AdminFinances() {
     if (saving) return;
     setModalOpen(false);
     setEditingTx(null);
-    setForm({ ...INITIAL_FORM, transaction_date: todayISO() });
+    setForm({ ...INITIAL_FORM, movement_date: todayISO() });
   }, [saving]);
 
   useEffect(() => {
     let active = true;
 
     supabase
-      .from('financial_transactions')
+      .from('cash_movements')
       .select('*')
-      .order('transaction_date', { ascending: false })
+      .order('movement_date', { ascending: false })
       .order('created_at', { ascending: false })
       .then(({ data, error: fetchErr }) => {
         if (!active) return;
@@ -138,8 +139,9 @@ export default function AdminFinances() {
       type: presetType,
       amount: '',
       category: '',
-      notes: '',
-      transaction_date: todayISO(),
+      concept: '',
+      payment_method: 'efectivo',
+      movement_date: todayISO(),
     });
     setError('');
     setModalOpen(true);
@@ -151,8 +153,9 @@ export default function AdminFinances() {
       type: tx.type === 'expense' ? 'expense' : 'income',
       amount: tx.amount !== null && tx.amount !== undefined ? String(tx.amount) : '',
       category: tx.category || '',
-      notes: tx.notes || '',
-      transaction_date: tx.transaction_date || todayISO(),
+      concept: tx.concept || '',
+      payment_method: tx.payment_method || 'efectivo',
+      movement_date: tx.movement_date || todayISO(),
     });
     setError('');
     setModalOpen(true);
@@ -179,19 +182,20 @@ export default function AdminFinances() {
         type: form.type === 'expense' ? 'expense' : 'income',
         amount: numericAmount,
         category: form.category.trim() || 'General',
-        notes: form.notes.trim() || null,
-        transaction_date: form.transaction_date || todayISO(),
+        concept: form.concept.trim() || null,
+        payment_method: form.payment_method || 'efectivo',
+        movement_date: form.movement_date || todayISO(),
       };
 
       if (editingTx) {
         const { error: updErr } = await supabase
-          .from('financial_transactions')
+          .from('cash_movements')
           .update(payload)
           .eq('id', editingTx.id);
         if (updErr) throw updErr;
       } else {
         const { error: insErr } = await supabase
-          .from('financial_transactions')
+          .from('cash_movements')
           .insert([payload]);
         if (insErr) throw insErr;
       }
@@ -212,7 +216,7 @@ export default function AdminFinances() {
 
     try {
       const { error: delErr } = await supabase
-        .from('financial_transactions')
+        .from('cash_movements')
         .delete()
         .eq('id', txToDelete.id);
       if (delErr) throw delErr;
@@ -347,8 +351,9 @@ export default function AdminFinances() {
                       {tx.category || (isExpense ? 'Egreso' : 'Ingreso')}
                     </span>
                     <span className="admin-tx-sub">
-                      {tx.transaction_date || 'Sin fecha'}
-                      {tx.notes ? ` · ${tx.notes}` : ''}
+                      {tx.movement_date || 'Sin fecha'}
+                      {tx.payment_method ? ` · ${tx.payment_method}` : ''}
+                      {tx.concept ? ` · ${tx.concept}` : ''}
                     </span>
                   </div>
                 </div>
@@ -450,7 +455,7 @@ export default function AdminFinances() {
 
                 <div className="admin-field">
                   <label htmlFor="tx-category" className="admin-label">
-                    Concepto / Categoría
+                    Categoría
                   </label>
                   <input
                     id="tx-category"
@@ -469,24 +474,41 @@ export default function AdminFinances() {
                   </label>
                   <input
                     id="tx-date"
-                    name="transaction_date"
+                    name="movement_date"
                     type="date"
                     className="admin-input"
-                    value={form.transaction_date}
+                    value={form.movement_date}
                     onChange={handleFieldChange}
                   />
                 </div>
 
+                <div className="admin-field">
+                  <label htmlFor="tx-payment" className="admin-label">
+                    Método de pago
+                  </label>
+                  <select
+                    id="tx-payment"
+                    name="payment_method"
+                    className="admin-input"
+                    value={form.payment_method}
+                    onChange={handleFieldChange}
+                  >
+                    <option value="efectivo">Efectivo</option>
+                    <option value="tarjeta">Tarjeta</option>
+                    <option value="transferencia">Transferencia</option>
+                  </select>
+                </div>
+
                 <div className="admin-field admin-field-full">
-                  <label htmlFor="tx-notes" className="admin-label">
-                    Nota (opcional)
+                  <label htmlFor="tx-concept" className="admin-label">
+                    Concepto / Nota (opcional)
                   </label>
                   <textarea
-                    id="tx-notes"
-                    name="notes"
+                    id="tx-concept"
+                    name="concept"
                     rows={2}
                     className="admin-input admin-textarea"
-                    value={form.notes}
+                    value={form.concept}
                     onChange={handleFieldChange}
                     placeholder="Detalles adicionales del movimiento..."
                   />

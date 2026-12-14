@@ -45,9 +45,9 @@ export default function AdminDashboard() {
       supabase.from('promotions').select('id, is_active'),
       supabase.from('brands').select('id', { count: 'exact', head: true }),
       supabase
-        .from('financial_transactions')
-        .select('id, type, amount, category, transaction_date, created_at')
-        .order('transaction_date', { ascending: false })
+        .from('cash_movements')
+        .select('id, type, amount, category, movement_date, created_at')
+        .order('movement_date', { ascending: false })
         .order('created_at', { ascending: false }),
     ]).then(
       ([
@@ -227,7 +227,7 @@ export default function AdminDashboard() {
                             <p className="admin-item-name">
                               {tx.category || (isExpense ? 'Egreso' : 'Ingreso')}
                             </p>
-                            <span className="admin-tx-sub">{tx.transaction_date}</span>
+                            <span className="admin-tx-sub">{tx.movement_date}</span>
                           </div>
                         </div>
                         <span
