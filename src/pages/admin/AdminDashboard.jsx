@@ -4,7 +4,6 @@ import {
   ArrowDownCircle,
   ArrowUpCircle,
   Glasses,
-  Plus,
   Tag,
   Tags,
   Wallet,
@@ -112,11 +111,6 @@ export default function AdminDashboard() {
             Vista general de citas, catálogo, promociones y finanzas.
           </p>
         </div>
-
-        <Link to="/admin/citas" className="btn btn-primary">
-          <Plus size={18} strokeWidth={2} />
-          <span>Agenda de citas</span>
-        </Link>
       </div>
 
       {error && <div className="admin-error">{error}</div>}
