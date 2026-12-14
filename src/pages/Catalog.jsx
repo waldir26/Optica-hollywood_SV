@@ -16,9 +16,15 @@ const CATEGORY_FILTERS = [
   { key: 'all', label: 'Todos' },
   { key: 'hombre', label: 'Hombre' },
   { key: 'mujer', label: 'Mujer' },
+  { key: 'unisex', label: 'Unisex' },
+  { key: 'kids', label: 'Niños/as' },
+  { key: 'accesorios', label: 'Accesorios' },
+];
+
+const KIDS_SUBFILTERS = [
+  { key: 'all', label: 'Todos niños/as' },
   { key: 'nino', label: 'Niño' },
   { key: 'nina', label: 'Niña' },
-  { key: 'accesorios', label: 'Accesorios' },
 ];
 
 const ANGLE_LABELS = {
@@ -62,6 +68,7 @@ export default function Catalog() {
   const [error, setError] = useState('');
 
   const [selectedFilter, setSelectedFilter] = useState('all');
+  const [selectedKidGender, setSelectedKidGender] = useState('all'); // 'all' | 'nino' | 'nina'
   const [selectedBrand, setSelectedBrand] = useState('Todas');
   const [currentPage, setCurrentPage] = useState(1);
   const [isBrandMenuOpen, setIsBrandMenuOpen] = useState(false);
@@ -151,7 +158,7 @@ export default function Catalog() {
       } else if (event.key === 'ArrowLeft' && lightbox.images.length > 1) {
         setLightbox((prev) => ({
           ...prev,
-          index: (prev.index - 1 + lightbox.images.length) % prev.images.length,
+          index: (prev.index - 1 + lightbox.images.length) % lightbox.images.length,
         }));
       }
     };
@@ -168,6 +175,12 @@ export default function Catalog() {
       let matchCategory = true;
       if (selectedFilter === 'accesorios') {
         matchCategory = catName.includes('accesor');
+      } else if (selectedFilter === 'kids') {
+        if (selectedKidGender === 'all') {
+          matchCategory = item.gender === 'nino' || item.gender === 'nina';
+        } else {
+          matchCategory = item.gender === selectedKidGender;
+        }
       } else if (selectedFilter !== 'all') {
         matchCategory = item.gender === selectedFilter;
       }
@@ -177,7 +190,7 @@ export default function Catalog() {
 
       return matchCategory && matchBrand;
     });
-  }, [products, selectedFilter, selectedBrand]);
+  }, [products, selectedFilter, selectedKidGender, selectedBrand]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
@@ -193,6 +206,14 @@ export default function Catalog() {
 
   const handleFilterChange = (filterKey) => {
     setSelectedFilter(filterKey);
+    if (filterKey !== 'kids') {
+      setSelectedKidGender('all');
+    }
+    setCurrentPage(1);
+  };
+
+  const handleKidSubfilterChange = (subKey) => {
+    setSelectedKidGender(subKey);
     setCurrentPage(1);
   };
 
@@ -259,21 +280,50 @@ export default function Catalog() {
         </header>
 
         <div className="catalog-controls">
-          <div className="catalog-categories" role="tablist" aria-label="Categorías">
-            {CATEGORY_FILTERS.map((filter) => (
-              <button
-                key={filter.key}
-                type="button"
-                role="tab"
-                aria-selected={selectedFilter === filter.key}
-                className={`catalog-pill ${
-                  selectedFilter === filter.key ? 'is-active' : ''
-                }`}
-                onClick={() => handleFilterChange(filter.key)}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', minWidth: 0 }}>
+            <div
+              className="catalog-categories"
+              role="tablist"
+              aria-label="Categorías"
+            >
+              {CATEGORY_FILTERS.map((filter) => (
+                <button
+                  key={filter.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedFilter === filter.key}
+                  className={`catalog-pill ${
+                    selectedFilter === filter.key ? 'is-active' : ''
+                  }`}
+                  onClick={() => handleFilterChange(filter.key)}
+                >
+                  {filter.label}
+                </button>
+              ))}
+            </div>
+
+            {selectedFilter === 'kids' && (
+              <div
+                className="catalog-categories"
+                role="tablist"
+                aria-label="Filtrar niños o niñas"
               >
-                {filter.label}
-              </button>
-            ))}
+                {KIDS_SUBFILTERS.map((sub) => (
+                  <button
+                    key={sub.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={selectedKidGender === sub.key}
+                    className={`catalog-pill ${
+                      selectedKidGender === sub.key ? 'is-active' : ''
+                    }`}
+                    onClick={() => handleKidSubfilterChange(sub.key)}
+                  >
+                    {sub.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="catalog-brand-filter" ref={brandDropdownRef}>
@@ -345,10 +395,13 @@ export default function Catalog() {
             <div className="catalog-grid">
               {visibleProducts.map((product) => {
                 const brandName = product.brands?.name || 'Hollywood Óptica';
-                const frameType =
-                  product.frame_types?.name ||
-                  product.categories?.name ||
-                  'Modelo disponible';
+                const frameTypeName = product.frame_types?.name;
+                const categoryName = product.categories?.name;
+                const frameTypeLabel = frameTypeName
+                  ? `Aro: ${frameTypeName}`
+                  : categoryName
+                    ? `Categoría: ${categoryName}`
+                    : 'Modelo disponible';
                 const badgeLabel = getDisplayCategory(product);
                 const images = getSortedProductImages(product);
                 const safeIndex =
@@ -450,7 +503,7 @@ export default function Catalog() {
                     <div className="product-body">
                       <span className="product-brand">{brandName}</span>
                       <h2 className="product-name">{product.name}</h2>
-                      <p className="product-meta">{frameType}</p>
+                      <p className="product-meta">{frameTypeLabel}</p>
 
                       <div className="product-footer">
                         <span className="product-price">

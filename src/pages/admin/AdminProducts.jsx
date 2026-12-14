@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Eye,
@@ -88,6 +90,11 @@ export default function AdminProducts() {
   const [editingProduct, setEditingProduct] = useState(null);
   const [form, setForm] = useState(INITIAL_FORM);
 
+  // Selector personalizado de Marca con búsqueda
+  const [brandDropdownOpen, setBrandDropdownOpen] = useState(false);
+  const [brandSearch, setBrandSearch] = useState('');
+  const brandFieldRef = useRef(null);
+
   // Imágenes existentes (al editar) y nuevas por subir
   const [existingImages, setExistingImages] = useState([]);
   const [imagesToDelete, setImagesToDelete] = useState([]);
@@ -142,6 +149,8 @@ export default function AdminProducts() {
     newImages.forEach((img) => {
       if (img.preview) URL.revokeObjectURL(img.preview);
     });
+    setBrandDropdownOpen(false);
+    setBrandSearch('');
     setModalOpen(false);
     setEditingProduct(null);
     setForm(INITIAL_FORM);
@@ -197,6 +206,35 @@ export default function AdminProducts() {
   }, []);
 
   useEffect(() => {
+    if (!brandDropdownOpen) return;
+
+    const handleOutside = (event) => {
+      if (
+        brandFieldRef.current &&
+        !brandFieldRef.current.contains(event.target)
+      ) {
+        setBrandDropdownOpen(false);
+        setBrandSearch('');
+      }
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setBrandDropdownOpen(false);
+        setBrandSearch('');
+      }
+    };
+
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEscape, true);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEscape, true);
+    };
+  }, [brandDropdownOpen]);
+
+  useEffect(() => {
     if (!modalOpen && !productToDelete) return;
 
     const handleKeyDown = (e) => {
@@ -208,6 +246,17 @@ export default function AdminProducts() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [modalOpen, productToDelete, saving, deleting, closeModal]);
+
+  const selectedBrandObj = useMemo(
+    () => brands.find((b) => String(b.id) === String(form.brand_id)) || null,
+    [brands, form.brand_id]
+  );
+
+  const filteredBrands = useMemo(() => {
+    const term = brandSearch.trim().toLowerCase();
+    if (!term) return brands;
+    return brands.filter((b) => (b.name || '').toLowerCase().includes(term));
+  }, [brands, brandSearch]);
 
   const handleSubTabChange = (subTab) => {
     setActiveSubTab(subTab);
@@ -253,6 +302,8 @@ export default function AdminProducts() {
   const openCreateModal = () => {
     setEditingProduct(null);
     setForm(INITIAL_FORM);
+    setBrandDropdownOpen(false);
+    setBrandSearch('');
     setExistingImages([]);
     setImagesToDelete([]);
     setNewImages([]);
@@ -276,6 +327,8 @@ export default function AdminProducts() {
       is_active: Boolean(product.is_active),
       is_featured: Boolean(product.is_featured),
     });
+    setBrandDropdownOpen(false);
+    setBrandSearch('');
     setExistingImages(product.product_images || []);
     setImagesToDelete([]);
     setNewImages([]);
@@ -765,24 +818,111 @@ export default function AdminProducts() {
                   </select>
                 </div>
 
-                <div className="admin-field">
-                  <label htmlFor="prod-brand" className="admin-label">
+                <div className="admin-field" ref={brandFieldRef}>
+                  <label htmlFor="prod-brand-trigger" className="admin-label">
                     Marca
                   </label>
-                  <select
-                    id="prod-brand"
-                    name="brand_id"
-                    className="admin-input"
-                    value={form.brand_id}
-                    onChange={handleFieldChange}
-                  >
-                    <option value="">Seleccionar marca</option>
-                    {brands.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
+
+                  <div className="admin-brand-picker">
+                    <button
+                      id="prod-brand-trigger"
+                      type="button"
+                      className={`admin-input admin-brand-trigger ${
+                        brandDropdownOpen ? 'is-open' : ''
+                      }`}
+                      aria-haspopup="listbox"
+                      aria-expanded={brandDropdownOpen}
+                      onClick={() => {
+                        setBrandDropdownOpen((prev) => !prev);
+                        setBrandSearch('');
+                      }}
+                    >
+                      <span
+                        className={
+                          selectedBrandObj ? '' : 'admin-brand-placeholder'
+                        }
+                      >
+                        {selectedBrandObj
+                          ? selectedBrandObj.name
+                          : 'Seleccionar marca'}
+                      </span>
+                      <ChevronDown size={16} strokeWidth={2} />
+                    </button>
+
+                    {brandDropdownOpen && (
+                      <div
+                        className="admin-brand-popover"
+                        role="listbox"
+                        aria-label="Seleccionar marca"
+                      >
+                        <div className="admin-brand-search-wrap">
+                          <input
+                            type="text"
+                            className="admin-input admin-brand-search"
+                            value={brandSearch}
+                            onChange={(e) => setBrandSearch(e.target.value)}
+                            placeholder="Buscar marca..."
+                            autoFocus
+                          />
+                        </div>
+
+                        <ul className="admin-brand-list">
+                          <li>
+                            <button
+                              type="button"
+                              className={`admin-brand-option ${
+                                !form.brand_id ? 'is-selected' : ''
+                              }`}
+                              onClick={() => {
+                                setForm((prev) => ({ ...prev, brand_id: '' }));
+                                setBrandDropdownOpen(false);
+                                setBrandSearch('');
+                              }}
+                            >
+                              <span>Sin marca / Seleccionar marca</span>
+                              {!form.brand_id && (
+                                <Check size={15} strokeWidth={2.2} />
+                              )}
+                            </button>
+                          </li>
+
+                          {filteredBrands.length === 0 ? (
+                            <li className="admin-brand-empty">
+                              No se encontraron marcas con "{brandSearch}".
+                            </li>
+                          ) : (
+                            filteredBrands.map((b) => {
+                              const isSelected =
+                                String(b.id) === String(form.brand_id);
+                              return (
+                                <li key={b.id}>
+                                  <button
+                                    type="button"
+                                    className={`admin-brand-option ${
+                                      isSelected ? 'is-selected' : ''
+                                    }`}
+                                    onClick={() => {
+                                      setForm((prev) => ({
+                                        ...prev,
+                                        brand_id: b.id,
+                                      }));
+                                      setBrandDropdownOpen(false);
+                                      setBrandSearch('');
+                                    }}
+                                  >
+                                    <span>{b.name}</span>
+                                    {isSelected && (
+                                      <Check size={15} strokeWidth={2.2} />
+                                    )}
+                                  </button>
+                                </li>
+                              );
+                            })
+                          )}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <div className="admin-field">

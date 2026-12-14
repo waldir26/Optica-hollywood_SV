@@ -94,6 +94,103 @@
     border-color: var(--gold-accent);
 }
 
+/* Selector personalizado de Marca con búsqueda */
+.admin-brand-picker {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+}
+
+.admin-brand-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.admin-brand-trigger.is-open {
+    border-color: var(--gold-accent);
+}
+
+.admin-brand-placeholder {
+    color: var(--text-secondary);
+}
+
+.admin-brand-popover {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 120;
+    border-radius: 16px;
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+}
+
+.admin-brand-search-wrap {
+    padding: 8px;
+    border-bottom: 1px solid var(--border-color);
+    background-color: var(--bg-primary);
+}
+
+.admin-brand-search {
+    min-height: 38px;
+    padding: 7px 12px;
+    font-size: 0.88rem;
+}
+
+.admin-brand-list {
+    list-style: none;
+    margin: 0;
+    padding: 6px;
+    max-height: 220px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.admin-brand-option {
+    width: 100%;
+    padding: 9px 12px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 0.9rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.admin-brand-option:hover {
+    background-color: var(--gold-soft);
+    color: var(--gold-accent);
+}
+
+.admin-brand-option.is-selected {
+    background-color: var(--gold-accent);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.admin-brand-empty {
+    padding: 12px;
+    text-align: center;
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+}
+
 .admin-error {
     padding: 12px 14px;
     border-radius: 12px;
