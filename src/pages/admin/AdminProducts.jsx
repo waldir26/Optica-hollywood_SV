@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
   Eye,
   ImagePlus,
   Pencil,
@@ -11,6 +13,16 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { deleteMediaByUrl, uploadMedia } from '../../lib/storage';
+
+const FILTER_TABS = [
+  { key: 'all', label: 'Todos' },
+  { key: 'hombre', label: 'Hombre' },
+  { key: 'mujer', label: 'Mujer' },
+  { key: 'nino', label: 'Niño' },
+  { key: 'nina', label: 'Niña' },
+  { key: 'unisex', label: 'Unisex' },
+  { key: 'accesorios', label: 'Accesorios' },
+];
 
 const GENDER_OPTIONS = [
   { value: 'hombre', label: 'Hombre' },
@@ -41,6 +53,8 @@ const INITIAL_FORM = {
   is_featured: false,
 };
 
+const PAGE_SIZE = 10;
+
 export default function AdminProducts() {
   const [products, setProducts] = useState([]);
   const [brands, setBrands] = useState([]);
@@ -49,6 +63,11 @@ export default function AdminProducts() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  // Filtro por género / accesorios y paginación
+  const [selectedFilter, setSelectedFilter] = useState('all');
+  const [currentPage, setCurrentPage] = useState(1);
+  const sectionTopRef = useRef(null);
 
   // Modal de crear / editar
   const [modalOpen, setModalOpen] = useState(false);
@@ -189,6 +208,39 @@ export default function AdminProducts() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [modalOpen, productToDelete, saving, deleting, closeModal]);
+
+  const filteredProducts = useMemo(() => {
+    return products.filter((item) => {
+      if (selectedFilter === 'all') return true;
+      if (selectedFilter === 'accesorios') {
+        return (item.categories?.name || '').toLowerCase().includes('accesor');
+      }
+      return item.gender === selectedFilter;
+    });
+  }, [products, selectedFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+
+  const visibleProducts = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredProducts.slice(start, start + PAGE_SIZE);
+  }, [filteredProducts, safePage]);
+
+  const pageNumbers = useMemo(() => {
+    return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+  }, [totalPages]);
+
+  const handleFilterChange = (filterKey) => {
+    setSelectedFilter(filterKey);
+    setCurrentPage(1);
+  };
+
+  const handlePageSelect = (page) => {
+    if (page < 1 || page > totalPages || page === safePage) return;
+    setCurrentPage(page);
+    sectionTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const openCreateModal = () => {
     setEditingProduct(null);
@@ -400,7 +452,7 @@ export default function AdminProducts() {
   };
 
   return (
-    <div className="admin-section">
+    <div ref={sectionTopRef} className="admin-section">
       <div className="admin-section-header">
         <div>
           <h1 className="admin-page-title">Productos</h1>
@@ -419,6 +471,24 @@ export default function AdminProducts() {
         </button>
       </div>
 
+      {/* Filtro por género y accesorios */}
+      <div className="admin-tabs" role="tablist" aria-label="Filtrar productos por género">
+        {FILTER_TABS.map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            role="tab"
+            aria-selected={selectedFilter === tab.key}
+            className={`admin-tab-btn ${
+              selectedFilter === tab.key ? 'is-active' : ''
+            }`}
+            onClick={() => handleFilterChange(tab.key)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
       {error && <div className="admin-error">{error}</div>}
 
       {loading ? (
@@ -427,89 +497,138 @@ export default function AdminProducts() {
         <div className="admin-empty-box">
           Todavía no hay productos registrados. Crea el primero desde el botón superior.
         </div>
-      ) : (
-        <div className="admin-products-grid">
-          {products.map((product) => {
-            const cover = getCoverImage(product);
-            const imgCount = product.product_images?.length || 0;
-
-            return (
-              <article key={product.id} className="admin-product-card">
-                <div className="admin-product-media">
-                  {cover ? (
-                    <img
-                      src={cover}
-                      alt={product.name}
-                      className="admin-product-img"
-                    />
-                  ) : (
-                    <div className="admin-product-noimg">Sin foto</div>
-                  )}
-
-                  <div className="admin-product-badges">
-                    <span
-                      className={`admin-badge ${
-                        product.is_active ? 'is-success' : 'is-muted'
-                      }`}
-                    >
-                      {product.is_active ? 'Activo' : 'Oculto'}
-                    </span>
-                    {product.is_featured && (
-                      <span className="admin-badge is-gold">Destacado</span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="admin-product-body">
-                  <span className="admin-product-brand">
-                    {product.brands?.name || 'Sin marca'}
-                  </span>
-                  <h2 className="admin-product-title">{product.name}</h2>
-
-                  <p className="admin-product-meta">
-                    {[
-                      product.categories?.name,
-                      product.frame_types?.name,
-                      GENDER_OPTIONS.find((g) => g.value === product.gender)?.label,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ') || 'Sin clasificación'}
-                  </p>
-
-                  <div className="admin-product-price-row">
-                    <span className="admin-product-price">
-                      {product.price !== null && product.price !== undefined
-                        ? `$${Number(product.price).toFixed(2)}`
-                        : 'Consultar por WhatsApp'}
-                    </span>
-                    <span className="admin-product-count">
-                      {imgCount} {imgCount === 1 ? 'foto' : 'fotos'}
-                    </span>
-                  </div>
-
-                  <div className="admin-product-actions">
-                    <button
-                      type="button"
-                      className="admin-icon-btn"
-                      onClick={() => openEditModal(product)}
-                      aria-label={`Editar ${product.name}`}
-                    >
-                      <Pencil size={16} strokeWidth={2} />
-                    </button>
-                    <button
-                      type="button"
-                      className="admin-icon-btn is-danger"
-                      onClick={() => setProductToDelete(product)}
-                      aria-label={`Eliminar ${product.name}`}
-                    >
-                      <Trash2 size={16} strokeWidth={2} />
-                    </button>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+      ) : filteredProducts.length === 0 ? (
+        <div className="admin-empty-box">
+          No hay productos registrados en esta categoría.
         </div>
+      ) : (
+        <>
+          <div className="admin-products-grid">
+            {visibleProducts.map((product) => {
+              const cover = getCoverImage(product);
+              const imgCount = product.product_images?.length || 0;
+
+              return (
+                <article key={product.id} className="admin-product-card">
+                  <div className="admin-product-media">
+                    {cover ? (
+                      <img
+                        src={cover}
+                        alt={product.name}
+                        className="admin-product-img"
+                      />
+                    ) : (
+                      <div className="admin-product-noimg">Sin foto</div>
+                    )}
+
+                    <div className="admin-product-badges">
+                      <span
+                        className={`admin-badge ${
+                          product.is_active ? 'is-success' : 'is-muted'
+                        }`}
+                      >
+                        {product.is_active ? 'Activo' : 'Oculto'}
+                      </span>
+                      {product.is_featured && (
+                        <span className="admin-badge is-gold">Destacado</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="admin-product-body">
+                    <span className="admin-product-brand">
+                      {product.brands?.name || 'Sin marca'}
+                    </span>
+                    <h2 className="admin-product-title">{product.name}</h2>
+
+                    <p className="admin-product-meta">
+                      {[
+                        product.categories?.name,
+                        product.frame_types?.name,
+                        GENDER_OPTIONS.find((g) => g.value === product.gender)?.label,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') || 'Sin clasificación'}
+                    </p>
+
+                    <div className="admin-product-price-row">
+                      <span className="admin-product-price">
+                        {product.price !== null && product.price !== undefined
+                          ? `$${Number(product.price).toFixed(2)}`
+                          : 'Consultar por WhatsApp'}
+                      </span>
+                      <span className="admin-product-count">
+                        {imgCount} {imgCount === 1 ? 'foto' : 'fotos'}
+                      </span>
+                    </div>
+
+                    <div className="admin-product-actions">
+                      <button
+                        type="button"
+                        className="admin-icon-btn"
+                        onClick={() => openEditModal(product)}
+                        aria-label={`Editar ${product.name}`}
+                      >
+                        <Pencil size={16} strokeWidth={2} />
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-icon-btn is-danger"
+                        onClick={() => setProductToDelete(product)}
+                        aria-label={`Eliminar ${product.name}`}
+                      >
+                        <Trash2 size={16} strokeWidth={2} />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {totalPages > 1 && (
+            <nav
+              className="admin-pagination"
+              aria-label="Paginación de productos"
+            >
+              <button
+                type="button"
+                className="admin-page-step"
+                onClick={() => handlePageSelect(safePage - 1)}
+                disabled={safePage === 1}
+                aria-label="Página anterior"
+              >
+                <ChevronLeft size={16} strokeWidth={2.2} />
+              </button>
+
+              <div className="admin-page-numbers">
+                {pageNumbers.map((page) => (
+                  <button
+                    key={page}
+                    type="button"
+                    className={`admin-page-box ${
+                      page === safePage ? 'is-active' : ''
+                    }`}
+                    aria-current={page === safePage ? 'page' : undefined}
+                    onClick={() => handlePageSelect(page)}
+                  >
+                    {page}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                className="admin-page-step"
+                onClick={() => handlePageSelect(safePage + 1)}
+                disabled={safePage === totalPages}
+                aria-label="Página siguiente"
+              >
+                <ChevronRight size={16} strokeWidth={2.2} />
+              </button>
+            </nav>
+          )}
+        </>
       )}
 
       {/* Modal Crear / Editar Producto */}

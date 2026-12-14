@@ -1,5 +1,14 @@
-import { useEffect, useState } from 'react';
-import { AlertTriangle, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
+  Pencil,
+  Plus,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { deleteMediaByUrl, uploadMedia } from '../../lib/storage';
 
@@ -9,11 +18,43 @@ const TABS = [
   { key: 'frame_types', label: 'Tipos de Aro', singular: 'tipo de aro', hasLogo: false, hasCarouselOption: false },
 ];
 
+const PAGE_SIZE = 10;
+
+function getPaginationRange(currentPage, totalPages) {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+  }
+
+  const pages = [1];
+
+  if (currentPage > 3) {
+    pages.push('ellipsis-start');
+  }
+
+  const start = Math.max(2, currentPage - 1);
+  const end = Math.min(totalPages - 1, currentPage + 1);
+
+  for (let p = start; p <= end; p += 1) {
+    pages.push(p);
+  }
+
+  if (currentPage < totalPages - 2) {
+    pages.push('ellipsis-end');
+  }
+
+  pages.push(totalPages);
+  return pages;
+}
+
 export default function AdminCatalogs() {
   const [activeTab, setActiveTab] = useState('brands');
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  // Paginación
+  const [currentPage, setCurrentPage] = useState(1);
+  const sectionTopRef = useRef(null);
 
   // Modal de crear / editar
   const [modalOpen, setModalOpen] = useState(false);
@@ -30,7 +71,7 @@ export default function AdminCatalogs() {
 
   const currentTab = TABS.find((t) => t.key === activeTab);
 
-  const fetchItems = async (table) => {
+  const fetchItems = useCallback(async (table) => {
     setLoading(true);
     setError('');
     const { data, error: fetchError } = await supabase
@@ -44,11 +85,21 @@ export default function AdminCatalogs() {
       setItems(data || []);
     }
     setLoading(false);
-  };
+  }, []);
+
+  const closeModal = useCallback(() => {
+    if (saving) return;
+    setModalOpen(false);
+    setEditingItem(null);
+    setName('');
+    setShowInCarousel(false);
+    setLogoFile(null);
+    setLogoPreview('');
+  }, [saving]);
 
   useEffect(() => {
     fetchItems(activeTab);
-  }, [activeTab]);
+  }, [activeTab, fetchItems]);
 
   useEffect(() => {
     if (!modalOpen && !itemToDelete) return;
@@ -61,7 +112,42 @@ export default function AdminCatalogs() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [modalOpen, itemToDelete, saving, deleting]);
+  }, [modalOpen, itemToDelete, saving, deleting, closeModal]);
+
+  const sortedItems = useMemo(() => {
+    if (!currentTab.hasCarouselOption) return items;
+
+    return [...items].sort((a, b) => {
+      const aInCarousel = a.show_in_carousel ? 1 : 0;
+      const bInCarousel = b.show_in_carousel ? 1 : 0;
+      if (aInCarousel !== bInCarousel) return bInCarousel - aInCarousel;
+      return (a.name || '').localeCompare(b.name || '');
+    });
+  }, [items, currentTab.hasCarouselOption]);
+
+  const totalPages = Math.max(1, Math.ceil(sortedItems.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+
+  const visibleItems = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return sortedItems.slice(start, start + PAGE_SIZE);
+  }, [sortedItems, safePage]);
+
+  const paginationItems = useMemo(
+    () => getPaginationRange(safePage, totalPages),
+    [safePage, totalPages]
+  );
+
+  const handleTabChange = (tabKey) => {
+    setActiveTab(tabKey);
+    setCurrentPage(1);
+  };
+
+  const handlePageSelect = (page) => {
+    if (page < 1 || page > totalPages || page === safePage) return;
+    setCurrentPage(page);
+    sectionTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const openCreateModal = () => {
     setEditingItem(null);
@@ -81,16 +167,6 @@ export default function AdminCatalogs() {
     setLogoPreview(item.logo_url || '');
     setError('');
     setModalOpen(true);
-  };
-
-  const closeModal = () => {
-    if (saving) return;
-    setModalOpen(false);
-    setEditingItem(null);
-    setName('');
-    setShowInCarousel(false);
-    setLogoFile(null);
-    setLogoPreview('');
   };
 
   const handleFileChange = (e) => {
@@ -175,13 +251,13 @@ export default function AdminCatalogs() {
 
   const carouselBrandNames =
     currentTab.hasCarouselOption
-      ? items
+      ? sortedItems
           .filter((item) => item.show_in_carousel)
           .map((item) => item.name)
       : [];
 
   return (
-    <div className="admin-section">
+    <div ref={sectionTopRef} className="admin-section">
       <div className="admin-section-header">
         <div>
           <h1 className="admin-page-title">Marcas, Categorías y Tipos de Aro</h1>
@@ -208,7 +284,7 @@ export default function AdminCatalogs() {
             role="tab"
             aria-selected={activeTab === tab.key}
             className={`admin-tab-btn ${activeTab === tab.key ? 'is-active' : ''}`}
-            onClick={() => setActiveTab(tab.key)}
+            onClick={() => handleTabChange(tab.key)}
           >
             {tab.label}
           </button>
@@ -219,14 +295,14 @@ export default function AdminCatalogs() {
 
       {loading ? (
         <div className="admin-empty-box">Cargando {currentTab.label.toLowerCase()}...</div>
-      ) : items.length === 0 ? (
+      ) : sortedItems.length === 0 ? (
         <div className="admin-empty-box">
           No hay {currentTab.label.toLowerCase()} registradas todavía.
         </div>
       ) : (
         <>
           <div className="admin-list-grid">
-            {items.map((item) => (
+            {visibleItems.map((item) => (
               <div key={item.id} className="admin-item-card">
                 <div className="admin-item-info">
                   {currentTab.hasLogo && item.logo_url && (
@@ -267,6 +343,55 @@ export default function AdminCatalogs() {
               </div>
             ))}
           </div>
+
+          {totalPages > 1 && (
+            <nav
+              className="admin-pagination"
+              aria-label={`Paginación de ${currentTab.label.toLowerCase()}`}
+            >
+              <button
+                type="button"
+                className="admin-page-step"
+                onClick={() => handlePageSelect(safePage - 1)}
+                disabled={safePage === 1}
+                aria-label="Página anterior"
+              >
+                <ChevronLeft size={16} strokeWidth={2.2} />
+              </button>
+
+              <div className="admin-page-numbers">
+                {paginationItems.map((entry) =>
+                  typeof entry === 'string' ? (
+                    <span key={entry} className="admin-page-ellipsis" aria-hidden="true">
+                      ...
+                    </span>
+                  ) : (
+                    <button
+                      key={entry}
+                      type="button"
+                      className={`admin-page-box ${
+                        entry === safePage ? 'is-active' : ''
+                      }`}
+                      aria-current={entry === safePage ? 'page' : undefined}
+                      onClick={() => handlePageSelect(entry)}
+                    >
+                      {entry}
+                    </button>
+                  )
+                )}
+              </div>
+
+              <button
+                type="button"
+                className="admin-page-step"
+                onClick={() => handlePageSelect(safePage + 1)}
+                disabled={safePage === totalPages}
+                aria-label="Página siguiente"
+              >
+                <ChevronRight size={16} strokeWidth={2.2} />
+              </button>
+            </nav>
+          )}
 
           {currentTab.hasCarouselOption && (
             <p style={{ marginTop: '14px', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>

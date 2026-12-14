@@ -1788,3 +1788,68 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* Paginación numérica en Admin */
+.admin-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+}
+
+.admin-page-numbers {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.admin-page-box,
+.admin-page-step {
+    min-width: 38px;
+    height: 38px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+    font-size: 0.88rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.admin-page-box:hover:not(:disabled),
+.admin-page-step:hover:not(:disabled) {
+    border-color: var(--gold-accent);
+    color: var(--gold-accent);
+    background-color: var(--gold-soft);
+}
+
+.admin-page-box.is-active {
+    background-color: var(--gold-accent);
+    border-color: var(--gold-accent);
+    color: #ffffff;
+}
+
+.admin-page-step:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.admin-page-ellipsis {
+    min-width: 24px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    font-weight: 600;
+    user-select: none;
+}
