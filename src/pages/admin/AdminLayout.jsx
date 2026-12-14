@@ -7,9 +7,6 @@ import {
   LayoutDashboard,
   LogOut,
   MapPin,
-  Stethoscope,
-  Tag,
-  Tags,
   Wallet,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -17,13 +14,10 @@ import '../../styles/Admin.css';
 
 const NAV_ITEMS = [
   { to: '/admin', label: 'Resumen', icon: LayoutDashboard, end: true },
-  { to: '/admin/productos', label: 'Productos', icon: Glasses },
-  { to: '/admin/catalogos', label: 'Marcas y Tipos', icon: Tags },
-  { to: '/admin/promociones', label: 'Promociones', icon: Tag },
   { to: '/admin/citas', label: 'Citas', icon: Calendar },
-  { to: '/admin/optometrista', label: 'Optometrista', icon: Stethoscope },
-  { to: '/admin/local', label: 'Local y Horarios', icon: MapPin },
+  { to: '/admin/productos', label: 'Productos', icon: Glasses },
   { to: '/admin/finanzas', label: 'Finanzas', icon: Wallet },
+  { to: '/admin/optometrista', label: 'Óptica', icon: MapPin },
 ];
 
 export default function AdminLayout() {

@@ -259,11 +259,19 @@ export default function AdminCatalogs() {
   return (
     <div ref={sectionTopRef} className="admin-section">
       <div className="admin-section-header">
-        <div>
-          <h1 className="admin-page-title">Marcas, Categorías y Tipos de Aro</h1>
-          <p className="admin-page-desc">
-            Administra las listas base que se usarán en el catálogo y el carrusel.
-          </p>
+        <div className="admin-tabs" role="tablist">
+          {TABS.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.key}
+              className={`admin-tab-btn ${activeTab === tab.key ? 'is-active' : ''}`}
+              onClick={() => handleTabChange(tab.key)}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
         <button
@@ -274,21 +282,6 @@ export default function AdminCatalogs() {
           <Plus size={18} strokeWidth={2} />
           <span>Nueva {currentTab.singular}</span>
         </button>
-      </div>
-
-      <div className="admin-tabs" role="tablist">
-        {TABS.map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.key}
-            className={`admin-tab-btn ${activeTab === tab.key ? 'is-active' : ''}`}
-            onClick={() => handleTabChange(tab.key)}
-          >
-            {tab.label}
-          </button>
-        ))}
       </div>
 
       {error && <div className="admin-error">{error}</div>}

@@ -304,6 +304,9 @@
 }
 
 .admin-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     padding: 9px 18px;
     border-radius: var(--radius-pill);
     border: 1px solid var(--border-color);
@@ -321,6 +324,12 @@
     border-color: var(--gold-accent);
     color: #ffffff;
     font-weight: 600;
+}
+
+.admin-subaction-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
 }
 
 .admin-empty-box {
@@ -1530,7 +1539,7 @@
     }
 
     .admin-content {
-        padding: 14px 12px 118px;
+        padding: 14px 12px 92px;
         width: 100%;
         min-width: 0;
         max-width: 100%;
@@ -1543,9 +1552,9 @@
         bottom: 0;
         z-index: 40;
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 4px;
-        padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 2px;
+        padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
         background-color: var(--bg-elevated);
         border-top: 1px solid var(--border-color);
         width: 100%;
@@ -1558,15 +1567,15 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 2px;
-        padding: 5px 4px;
+        gap: 3px;
+        padding: 6px 2px;
         border-radius: 10px;
         color: var(--text-secondary);
         font-size: 0.65rem;
         font-weight: 600;
         text-decoration: none;
         text-align: center;
-        line-height: 1.15;
+        line-height: 1.1;
         transition: background-color 150ms ease, color 150ms ease;
     }
 
@@ -1603,6 +1612,31 @@
     }
 
     .admin-section-header>.btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .admin-filter-scroll {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 6px;
+    }
+
+    .admin-filter-scroll::-webkit-scrollbar {
+        display: none;
+    }
+
+    .admin-filter-scroll .admin-tab-btn {
+        flex-shrink: 0;
+    }
+
+    .admin-subaction-row {
+        width: 100%;
+    }
+
+    .admin-add-product-btn {
         width: 100%;
         justify-content: center;
     }
