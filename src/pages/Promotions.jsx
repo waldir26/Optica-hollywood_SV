@@ -81,8 +81,7 @@ export default function Promotions() {
           <p className="promotions-eyebrow">Ofertas especiales</p>
           <h1 className="promotions-title">Promociones Vigentes</h1>
           <p className="promotions-subtitle">
-            Aprovecha nuestros beneficios activos en aros, lentes graduados y
-            exámenes visuales.
+            Aprovecha nuestros beneficios activos.
           </p>
         </header>
 
