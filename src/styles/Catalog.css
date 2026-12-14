@@ -503,36 +503,59 @@
     display: block;
 }
 
-/* Botón Ver más / Ocultar */
-.catalog-toggle-wrapper {
+/* Paginación numérica del catálogo */
+.catalog-pagination {
     display: flex;
-    justify-content: center;
-    margin-top: 32px;
-}
-
-.catalog-toggle-btn {
-    display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-height: 44px;
-    padding: 10px 26px;
-    border-radius: var(--radius-pill);
-    background-color: var(--bg-elevated);
+    flex-wrap: wrap;
+    margin-top: 32px;
+}
+
+.catalog-page-numbers {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.catalog-page-box,
+.catalog-page-step {
+    min-width: 40px;
+    height: 40px;
+    padding: 0 10px;
+    border-radius: 12px;
     border: 1px solid var(--border-color);
+    background-color: var(--bg-elevated);
     color: var(--text-primary);
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
     transition:
-        border-color 180ms ease,
-        color 180ms ease,
-        background-color 180ms ease,
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
         transform 160ms var(--ease-out);
 }
 
-.catalog-toggle-btn:active {
-    transform: scale(0.97);
+.catalog-page-box:active:not(:disabled),
+.catalog-page-step:active:not(:disabled) {
+    transform: scale(0.96);
+}
+
+.catalog-page-box.is-active {
+    background-color: var(--gold-accent);
+    border-color: var(--gold-accent);
+    color: #ffffff;
+}
+
+.catalog-page-step:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
 }
 
 .catalog-empty {
@@ -580,7 +603,8 @@
         color: #ffffff;
     }
 
-    .catalog-toggle-btn:hover {
+    .catalog-page-box:hover:not(:disabled),
+    .catalog-page-step:hover:not(:disabled) {
         border-color: var(--gold-accent);
         color: var(--gold-accent);
         background-color: var(--gold-soft);
@@ -680,7 +704,16 @@
         font-size: 0.78rem;
     }
 
-    .catalog-toggle-wrapper {
+    .catalog-pagination {
         margin-top: 24px;
+        gap: 6px;
+    }
+
+    .catalog-page-box,
+    .catalog-page-step {
+        min-width: 36px;
+        height: 36px;
+        font-size: 0.84rem;
+        border-radius: 10px;
     }
 }

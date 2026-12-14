@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   MessageCircle,
   ChevronDown,
-  ChevronUp,
   ChevronLeft,
   ChevronRight,
   Check,
@@ -30,7 +29,7 @@ const ANGLE_LABELS = {
   extra: 'Detalle',
 };
 
-const INITIAL_VISIBLE = 4;
+const PAGE_SIZE = 10;
 
 function getSortedProductImages(product) {
   const imgs = [...(product.product_images || [])].sort(
@@ -64,13 +63,14 @@ export default function Catalog() {
 
   const [selectedFilter, setSelectedFilter] = useState('all');
   const [selectedBrand, setSelectedBrand] = useState('Todas');
-  const [showAll, setShowAll] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
   const [isBrandMenuOpen, setIsBrandMenuOpen] = useState(false);
   const [activePhotoIndex, setActivePhotoIndex] = useState({});
 
   // Visor ampliado (lightbox)
   const [lightbox, setLightbox] = useState(null); // { product, images, index }
   const brandDropdownRef = useRef(null);
+  const catalogTopRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -151,7 +151,7 @@ export default function Catalog() {
       } else if (event.key === 'ArrowLeft' && lightbox.images.length > 1) {
         setLightbox((prev) => ({
           ...prev,
-          index: (prev.index - 1 + prev.images.length) % prev.images.length,
+          index: (prev.index - 1 + lightbox.images.length) % prev.images.length,
         }));
       }
     };
@@ -179,21 +179,33 @@ export default function Catalog() {
     });
   }, [products, selectedFilter, selectedBrand]);
 
-  const visibleProducts = showAll
-    ? filteredProducts
-    : filteredProducts.slice(0, INITIAL_VISIBLE);
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
 
-  const hasMore = filteredProducts.length > INITIAL_VISIBLE;
+  const visibleProducts = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredProducts.slice(start, start + PAGE_SIZE);
+  }, [filteredProducts, safePage]);
+
+  const pageNumbers = useMemo(() => {
+    return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+  }, [totalPages]);
 
   const handleFilterChange = (filterKey) => {
     setSelectedFilter(filterKey);
-    setShowAll(false);
+    setCurrentPage(1);
   };
 
   const handleBrandChange = (brand) => {
     setSelectedBrand(brand);
-    setShowAll(false);
+    setCurrentPage(1);
     setIsBrandMenuOpen(false);
+  };
+
+  const handlePageSelect = (page) => {
+    if (page < 1 || page > totalPages || page === safePage) return;
+    setCurrentPage(page);
+    catalogTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const handleCyclePhoto = (productId, totalImages, delta) => {
@@ -231,7 +243,11 @@ export default function Catalog() {
     lightbox?.images?.[lightbox.index] || null;
 
   return (
-    <section className="catalog-page" aria-label="Catálogo de productos">
+    <section
+      ref={catalogTopRef}
+      className="catalog-page"
+      aria-label="Catálogo de productos"
+    >
       <div className="container">
         <header className="catalog-header">
           <p className="catalog-eyebrow">Colección Hollywood Óptica</p>
@@ -456,26 +472,47 @@ export default function Catalog() {
               })}
             </div>
 
-            {hasMore && (
-              <div className="catalog-toggle-wrapper">
+            {totalPages > 1 && (
+              <nav
+                className="catalog-pagination"
+                aria-label="Paginación del catálogo"
+              >
                 <button
                   type="button"
-                  className="catalog-toggle-btn"
-                  onClick={() => setShowAll((prev) => !prev)}
+                  className="catalog-page-step"
+                  onClick={() => handlePageSelect(safePage - 1)}
+                  disabled={safePage === 1}
+                  aria-label="Página anterior"
                 >
-                  {showAll ? (
-                    <>
-                      <span>Ocultar</span>
-                      <ChevronUp size={18} strokeWidth={2} />
-                    </>
-                  ) : (
-                    <>
-                      <span>Ver más</span>
-                      <ChevronDown size={18} strokeWidth={2} />
-                    </>
-                  )}
+                  <ChevronLeft size={16} strokeWidth={2.2} />
                 </button>
-              </div>
+
+                <div className="catalog-page-numbers">
+                  {pageNumbers.map((page) => (
+                    <button
+                      key={page}
+                      type="button"
+                      className={`catalog-page-box ${
+                        page === safePage ? 'is-active' : ''
+                      }`}
+                      aria-current={page === safePage ? 'page' : undefined}
+                      onClick={() => handlePageSelect(page)}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  className="catalog-page-step"
+                  onClick={() => handlePageSelect(safePage + 1)}
+                  disabled={safePage === totalPages}
+                  aria-label="Página siguiente"
+                >
+                  <ChevronRight size={16} strokeWidth={2.2} />
+                </button>
+              </nav>
             )}
           </>
         )}
