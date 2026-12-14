@@ -247,9 +247,6 @@ export default function HomeShowcase() {
                   )}
                   <div className="visual-product-overlay">
                     <span className="visual-product-name">{item.name}</span>
-                    <span className="visual-product-price">
-                      {item.price ? `$${Number(item.price).toFixed(2)}` : 'Ver más'}
-                    </span>
                   </div>
                 </Link>
               ))}
