@@ -18,6 +18,7 @@ import AdminPromotions from './pages/admin/AdminPromotions';
 import AdminOptometrist from './pages/admin/AdminOptometrist';
 import AdminLocation from './pages/admin/AdminLocation';
 import AdminFinances from './pages/admin/AdminFinances';
+import AdminAppointments from './pages/admin/AdminAppointments';
 
 function PublicLayout() {
   return (
@@ -53,6 +54,7 @@ export default function App() {
                 <Route path="productos" element={<AdminProducts />} />
                 <Route path="catalogos" element={<AdminCatalogs />} />
                 <Route path="promociones" element={<AdminPromotions />} />
+                <Route path="citas" element={<AdminAppointments />} />
                 <Route path="optometrista" element={<AdminOptometrist />} />
                 <Route path="local" element={<AdminLocation />} />
                 <Route path="finanzas" element={<AdminFinances />} />

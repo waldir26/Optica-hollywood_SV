@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
+  Calendar,
   ExternalLink,
   Glasses,
   LayoutDashboard,
@@ -21,6 +22,7 @@ const NAV_ITEMS = [
   { to: '/admin/productos', label: 'Productos', icon: Glasses },
   { to: '/admin/catalogos', label: 'Marcas y Tipos', icon: Tags },
   { to: '/admin/promociones', label: 'Promociones', icon: Tag },
+  { to: '/admin/citas', label: 'Citas', icon: Calendar },
   { to: '/admin/optometrista', label: 'Optometrista', icon: Stethoscope },
   { to: '/admin/local', label: 'Local y Horarios', icon: MapPin },
   { to: '/admin/finanzas', label: 'Finanzas', icon: Wallet },
@@ -70,7 +72,11 @@ export default function AdminLayout() {
         </nav>
 
         <div className="admin-sidebar-footer">
-          <Link to="/" className="admin-nav-link">
+          <Link
+            to="/"
+            className="admin-nav-link"
+            onClick={() => setMenuOpen(false)}
+          >
             <ExternalLink size={17} strokeWidth={1.9} />
             <span>Ver sitio web</span>
           </Link>
