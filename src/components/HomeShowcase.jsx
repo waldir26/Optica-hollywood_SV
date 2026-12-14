@@ -289,7 +289,7 @@ export default function HomeShowcase() {
 
             <div className="social-links-row" aria-label="Redes sociales de Óptica Hollywood">
               <a
-                href="https://www.instagram.com/"
+                href="https://www.instagram.com/opticahollywoodsv/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="social-icon-btn is-instagram"
@@ -310,7 +310,7 @@ export default function HomeShowcase() {
               </a>
 
               <a
-                href="https://www.facebook.com/"
+                href="https://www.facebook.com/opticahollywoodsv"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="social-icon-btn is-facebook"
@@ -323,7 +323,7 @@ export default function HomeShowcase() {
               </a>
 
               <a
-                href="https://www.tiktok.com/"
+                href="https://www.tiktok.com/@optica.hollywood.s?lang=es-419"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="social-icon-btn is-tiktok"
