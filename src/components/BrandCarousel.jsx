@@ -59,14 +59,17 @@ export default function BrandCarousel() {
     <section className="brands-section" aria-label="Marcas disponibles">
       <div className="container">
         <div className="brands-header">
-          <p className="brands-eyebrow">Selección exclusiva</p>
-          <h2 className="brands-title">Marcas que manejamos</h2>
+          <p className="brands-eyebrow">Catálogo en tienda</p>
+          <h2 className="brands-title">Algunas de las marcas que manejamos</h2>
+          <p className="brands-note">
+            Y muchas más disponibles en nuestro local.
+          </p>
         </div>
 
         <div className="brands-marquee">
           <div className={`brands-track ${shouldAnimate ? '' : 'is-static'}`}>
             {displayItems.map((brand, index) => (
-              <div key={`${brand.id}-${index}`} className="brand-card">
+              <div key={`${brand.id}-${index}`} className="brand-card" title={brand.nombre}>
                 {brand.logo_url ? (
                   <img
                     src={brand.logo_url}
