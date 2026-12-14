@@ -7,7 +7,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    margin-bottom: 32px;
+    margin-bottom: 28px;
 }
 
 .promotions-eyebrow {
@@ -34,15 +34,16 @@
 
 .promotions-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px;
-    align-items: start;
+    grid-template-columns: repeat(2, minmax(0, 440px));
+    justify-content: center;
+    gap: 20px;
+    align-items: stretch;
 }
 
 .promo-card {
     display: flex;
     flex-direction: column;
-    border-radius: 24px;
+    border-radius: 20px;
     overflow: hidden;
     background-color: var(--bg-elevated);
     border: 1px solid var(--border-color);
@@ -56,13 +57,15 @@
 .promo-media {
     position: relative;
     width: 100%;
-    background-color: var(--bg-primary);
+    aspect-ratio: 1 / 1;
     overflow: hidden;
+    flex-shrink: 0;
 }
 
 .promo-image-btn {
     display: block;
     width: 100%;
+    height: 100%;
     padding: 0;
     border: 0;
     background: transparent;
@@ -71,21 +74,22 @@
 
 .promo-image {
     width: 100%;
-    height: auto;
-    object-fit: contain;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
     display: block;
 }
 
 .promo-badge {
     position: absolute;
-    top: 14px;
-    left: 14px;
+    top: 12px;
+    left: 12px;
     z-index: 2;
-    padding: 6px 14px;
+    padding: 5px 12px;
     border-radius: var(--radius-pill);
     background-color: var(--gold-accent);
     color: #ffffff;
-    font-size: 0.78rem;
+    font-size: 0.74rem;
     font-weight: 700;
     letter-spacing: 0.03em;
     text-transform: uppercase;
@@ -93,48 +97,74 @@
 
 .promo-expand-btn {
     position: absolute;
-    top: 14px;
-    right: 14px;
+    top: 12px;
+    right: 12px;
     z-index: 2;
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     border: 0;
-    background-color: rgba(17, 17, 17, 0.7);
+    background-color: rgba(17, 17, 17, 0.72);
     color: #ffffff;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: background-color 160ms ease;
+    transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.promo-expand-btn:active {
+    transform: scale(0.95);
+}
+
+.promo-sound-btn {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    z-index: 2;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 0;
+    background-color: rgba(17, 17, 17, 0.72);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.promo-sound-btn:active {
+    transform: scale(0.95);
 }
 
 .promo-body {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 22px 24px 24px;
+    gap: 8px;
+    padding: 16px 18px 18px;
     flex: 1;
 }
 
 .promo-title {
-    font-size: 1.25rem;
+    font-size: 1.12rem;
     font-weight: 700;
     color: var(--text-primary);
     line-height: 1.25;
 }
 
 .promo-description {
-    font-size: 0.94rem;
+    font-size: 0.88rem;
     color: var(--text-secondary);
-    line-height: 1.6;
+    line-height: 1.5;
 }
 
 .promo-validity {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     font-weight: 500;
     color: var(--text-secondary);
     margin-top: 2px;
@@ -147,12 +177,12 @@
 
 .promo-footer {
     margin-top: auto;
-    padding-top: 16px;
+    padding-top: 12px;
     border-top: 1px solid var(--border-color);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
 }
 
 .promo-cta {
@@ -161,12 +191,12 @@
     justify-content: center;
     gap: 8px;
     width: 100%;
-    min-height: 44px;
-    padding: 10px 18px;
+    min-height: 40px;
+    padding: 8px 16px;
     border-radius: var(--radius-pill);
     background-color: var(--gold-soft);
     color: var(--gold-accent);
-    font-size: 0.9rem;
+    font-size: 0.86rem;
     font-weight: 600;
     transition:
         background-color 180ms ease,
@@ -187,7 +217,60 @@
     color: var(--text-secondary);
 }
 
-/* Visor completo de promoción */
+/* Vista ampliada limpia para videos (sin tarjeta modal ni barra nativa) */
+.promo-fullscreen-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    background-color: rgba(10, 12, 16, 0.94);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.promo-fullscreen-stage {
+    position: relative;
+    width: min(100%, 480px);
+    aspect-ratio: 1 / 1;
+    max-height: 86vh;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+}
+
+.promo-fullscreen-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+}
+
+.promo-fullscreen-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 2;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 0;
+    background-color: rgba(17, 17, 17, 0.78);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.promo-fullscreen-close:active {
+    transform: scale(0.95);
+}
+
+/* Visor completo de promoción (imágenes) */
 .promo-lightbox-overlay {
     position: fixed;
     inset: 0;
@@ -202,7 +285,7 @@
 
 .promo-lightbox-card {
     width: 100%;
-    max-width: 520px;
+    max-width: 480px;
     max-height: 92vh;
     padding: 16px;
     border-radius: 24px;
@@ -252,9 +335,11 @@
 }
 
 .promo-lightbox-stage {
+    width: min(100%, 400px);
+    aspect-ratio: 1 / 1;
+    max-height: 65vh;
+    margin: 0 auto;
     border-radius: 16px;
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-color);
     overflow: hidden;
     display: flex;
     align-items: center;
@@ -263,9 +348,9 @@
 
 .promo-lightbox-img {
     width: 100%;
-    height: auto;
-    max-height: 72vh;
-    object-fit: contain;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
     display: block;
 }
 
@@ -276,8 +361,10 @@
         box-shadow: var(--shadow-md);
     }
 
-    .promo-expand-btn:hover {
-        background-color: rgba(17, 17, 17, 0.88);
+    .promo-expand-btn:hover,
+    .promo-sound-btn:hover,
+    .promo-fullscreen-close:hover {
+        background-color: rgba(17, 17, 17, 0.92);
     }
 
     .promo-cta:hover {
@@ -293,23 +380,23 @@
     }
 
     .promotions-header {
-        margin-bottom: 22px;
+        margin-bottom: 20px;
     }
 
     .promotions-grid {
         grid-template-columns: 1fr;
-        gap: 18px;
+        gap: 16px;
     }
 
     .promo-card {
-        border-radius: 20px;
+        border-radius: 18px;
     }
 
     .promo-body {
-        padding: 18px;
+        padding: 14px 16px 16px;
     }
 
     .promo-title {
-        font-size: 1.12rem;
+        font-size: 1.05rem;
     }
 }

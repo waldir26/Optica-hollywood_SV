@@ -1,8 +1,20 @@
-import { useEffect, useState } from 'react';
-import { CalendarClock, Maximize2, MessageCircle, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  CalendarClock,
+  Maximize2,
+  MessageCircle,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { buildWhatsAppLink } from '../config/siteConfig';
 import '../styles/Promotions.css';
+
+function isVideoUrl(url) {
+  if (!url) return false;
+  return /\.(mp4|webm|mov|ogg)(\?|$)/i.test(url);
+}
 
 function getBadgeLabel(promo) {
   const raw =
@@ -32,11 +44,164 @@ function formatValidity(promo) {
   return promo.validity || promo.vigencia || null;
 }
 
+function PromoCard({ promo, isExpandedHere, onExpand }) {
+  const [muted, setMuted] = useState(true);
+  const videoRef = useRef(null);
+
+  const title = promo.title || promo.titulo || 'Promoción';
+  const description = promo.description || promo.descripcion || '';
+  const badge = getBadgeLabel(promo);
+  const validity = formatValidity(promo);
+  const mediaUrl =
+    promo.image_url || promo.imagen_url || promo.media_url || null;
+  const isVideo = isVideoUrl(mediaUrl);
+
+  const whatsappUrl = buildWhatsAppLink(
+    `Hola, me gustaría consultar sobre la promoción: "${title}".`
+  );
+
+  // Evita que suene el video de la tarjeta mientras está abierto en el visor ampliado
+  useEffect(() => {
+    const videoEl = videoRef.current;
+    if (!isVideo || !videoEl) return;
+
+    if (isExpandedHere) {
+      videoEl.muted = true;
+      videoEl.pause();
+    } else {
+      videoEl.muted = muted;
+      videoEl.play?.().catch(() => {});
+    }
+  }, [isExpandedHere, isVideo, muted]);
+
+  const handleExpand = (e) => {
+    e?.preventDefault?.();
+    const currentTime =
+      isVideo && videoRef.current ? videoRef.current.currentTime || 0 : 0;
+
+    onExpand({
+      id: promo.id,
+      title,
+      badge,
+      validity,
+      mediaUrl,
+      isVideo,
+      muted,
+      currentTime,
+    });
+  };
+
+  const toggleMute = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setMuted((prev) => !prev);
+  };
+
+  return (
+    <article className="promo-card">
+      <div className="promo-media">
+        {mediaUrl ? (
+          <>
+            <button
+              type="button"
+              className="promo-image-btn"
+              onClick={handleExpand}
+              aria-label={`Ampliar promoción ${title}`}
+            >
+              {isVideo ? (
+                <video
+                  ref={videoRef}
+                  src={`${mediaUrl}#t=0.001`}
+                  className="promo-image"
+                  autoPlay
+                  loop
+                  muted={isExpandedHere ? true : muted}
+                  playsInline
+                  preload="metadata"
+                  disablePictureInPicture
+                  controlsList="nodownload noplaybackrate"
+                  onContextMenu={(e) => e.preventDefault()}
+                />
+              ) : (
+                <img
+                  src={mediaUrl}
+                  alt={title}
+                  className="promo-image"
+                  loading="lazy"
+                />
+              )}
+            </button>
+
+            <button
+              type="button"
+              className="promo-expand-btn"
+              onClick={handleExpand}
+              aria-label={`Ampliar promoción ${title}`}
+            >
+              <Maximize2 size={15} strokeWidth={2} />
+            </button>
+
+            {isVideo && (
+              <button
+                type="button"
+                className="promo-sound-btn"
+                onClick={toggleMute}
+                aria-label={muted ? 'Activar sonido' : 'Silenciar video'}
+                title={muted ? 'Activar sonido' : 'Silenciar'}
+              >
+                {muted ? (
+                  <VolumeX size={16} strokeWidth={2} />
+                ) : (
+                  <Volume2 size={16} strokeWidth={2} />
+                )}
+              </button>
+            )}
+          </>
+        ) : (
+          <div className="promo-image" />
+        )}
+
+        {badge && <span className="promo-badge">{badge}</span>}
+      </div>
+
+      <div className="promo-body">
+        <h2 className="promo-title">{title}</h2>
+        {description && <p className="promo-description">{description}</p>}
+
+        {validity && (
+          <p className="promo-validity">
+            <CalendarClock
+              size={15}
+              strokeWidth={1.9}
+              className="promo-validity-icon"
+            />
+            <span>{validity}</span>
+          </p>
+        )}
+
+        <div className="promo-footer">
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="promo-cta"
+          >
+            <MessageCircle size={17} strokeWidth={2} />
+            <span>Aprovechar promoción</span>
+          </a>
+        </div>
+      </div>
+    </article>
+  );
+}
+
 export default function Promotions() {
   const [promotions, setPromotions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedPromo, setSelectedPromo] = useState(null);
+  const [modalMuted, setModalMuted] = useState(true);
+  const modalVideoRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -61,18 +226,44 @@ export default function Promotions() {
     };
   }, []);
 
+  const handleOpenPromo = (promoData) => {
+    setModalMuted(Boolean(promoData.muted));
+    setSelectedPromo(promoData);
+  };
+
+  const handleClosePromo = () => {
+    if (modalVideoRef.current) {
+      modalVideoRef.current.muted = true;
+      modalVideoRef.current.pause();
+    }
+    setSelectedPromo(null);
+  };
+
   useEffect(() => {
     if (!selectedPromo) return;
 
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
-        setSelectedPromo(null);
+        handleClosePromo();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedPromo]);
+
+  const syncModalVideoTime = () => {
+    const videoEl = modalVideoRef.current;
+    if (!videoEl || typeof selectedPromo?.currentTime !== 'number') return;
+    if (
+      selectedPromo.currentTime > 0 &&
+      Math.abs(videoEl.currentTime - selectedPromo.currentTime) > 0.25
+    ) {
+      videoEl.currentTime = selectedPromo.currentTime;
+    }
+    videoEl.muted = modalMuted;
+    videoEl.play?.().catch(() => {});
+  };
 
   return (
     <section className="promotions-page" aria-label="Promociones vigentes">
@@ -101,98 +292,79 @@ export default function Promotions() {
           </div>
         ) : (
           <div className="promotions-grid">
-            {promotions.map((promo) => {
-              const title = promo.title || promo.titulo || 'Promoción';
-              const description =
-                promo.description || promo.descripcion || '';
-              const badge = getBadgeLabel(promo);
-              const validity = formatValidity(promo);
-              const imageUrl = promo.image_url || promo.imagen_url || null;
-
-              const whatsappUrl = buildWhatsAppLink(
-                `Hola, me gustaría consultar sobre la promoción: "${title}".`
-              );
-
-              return (
-                <article key={promo.id} className="promo-card">
-                  <div className="promo-media">
-                    {imageUrl ? (
-                      <>
-                        <button
-                          type="button"
-                          className="promo-image-btn"
-                          onClick={() =>
-                            setSelectedPromo({ title, badge, validity, imageUrl })
-                          }
-                          aria-label={`Ver imagen completa de ${title}`}
-                        >
-                          <img
-                            src={imageUrl}
-                            alt={title}
-                            className="promo-image"
-                            loading="lazy"
-                          />
-                        </button>
-                        <button
-                          type="button"
-                          className="promo-expand-btn"
-                          onClick={() =>
-                            setSelectedPromo({ title, badge, validity, imageUrl })
-                          }
-                          aria-label={`Ampliar promoción ${title}`}
-                        >
-                          <Maximize2 size={15} strokeWidth={2} />
-                        </button>
-                      </>
-                    ) : (
-                      <div className="promo-image" />
-                    )}
-
-                    {badge && <span className="promo-badge">{badge}</span>}
-                  </div>
-
-                  <div className="promo-body">
-                    <h2 className="promo-title">{title}</h2>
-                    {description && (
-                      <p className="promo-description">{description}</p>
-                    )}
-
-                    {validity && (
-                      <p className="promo-validity">
-                        <CalendarClock
-                          size={15}
-                          strokeWidth={1.9}
-                          className="promo-validity-icon"
-                        />
-                        <span>{validity}</span>
-                      </p>
-                    )}
-
-                    <div className="promo-footer">
-                      <a
-                        href={whatsappUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="promo-cta"
-                      >
-                        <MessageCircle size={17} strokeWidth={2} />
-                        <span>Aprovechar promoción</span>
-                      </a>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+            {promotions.map((promo) => (
+              <PromoCard
+                key={promo.id}
+                promo={promo}
+                isExpandedHere={
+                  Boolean(selectedPromo?.isVideo) &&
+                  selectedPromo?.id === promo.id
+                }
+                onExpand={handleOpenPromo}
+              />
+            ))}
           </div>
         )}
       </div>
 
-      {selectedPromo && (
+      {selectedPromo && selectedPromo.isVideo && (
+        <div
+          className="promo-fullscreen-overlay"
+          role="dialog"
+          aria-modal="true"
+          onClick={handleClosePromo}
+        >
+          <div
+            className="promo-fullscreen-stage"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <video
+              ref={modalVideoRef}
+              src={selectedPromo.mediaUrl}
+              className="promo-fullscreen-video"
+              autoPlay
+              loop
+              muted={modalMuted}
+              playsInline
+              onLoadedMetadata={syncModalVideoTime}
+              onCanPlay={syncModalVideoTime}
+              disablePictureInPicture
+              controlsList="nodownload noplaybackrate noremoteplayback"
+              onContextMenu={(e) => e.preventDefault()}
+            />
+
+            <button
+              type="button"
+              className="promo-fullscreen-close"
+              onClick={handleClosePromo}
+              aria-label="Cerrar video"
+            >
+              <X size={22} strokeWidth={2} />
+            </button>
+
+            <button
+              type="button"
+              className="promo-sound-btn"
+              onClick={() => setModalMuted((prev) => !prev)}
+              aria-label={modalMuted ? 'Activar sonido' : 'Silenciar video'}
+              title={modalMuted ? 'Activar sonido' : 'Silenciar'}
+            >
+              {modalMuted ? (
+                <VolumeX size={18} strokeWidth={2} />
+              ) : (
+                <Volume2 size={18} strokeWidth={2} />
+              )}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {selectedPromo && !selectedPromo.isVideo && (
         <div
           className="promo-lightbox-overlay"
           role="dialog"
           aria-modal="true"
-          onClick={() => setSelectedPromo(null)}
+          onClick={handleClosePromo}
         >
           <div
             className="promo-lightbox-card"
@@ -211,7 +383,7 @@ export default function Promotions() {
               <button
                 type="button"
                 className="promo-lightbox-close"
-                onClick={() => setSelectedPromo(null)}
+                onClick={handleClosePromo}
                 aria-label="Cerrar imagen"
               >
                 <X size={20} strokeWidth={2} />
@@ -220,7 +392,7 @@ export default function Promotions() {
 
             <div className="promo-lightbox-stage">
               <img
-                src={selectedPromo.imageUrl}
+                src={selectedPromo.mediaUrl}
                 alt={selectedPromo.title}
                 className="promo-lightbox-img"
               />

@@ -20,6 +20,12 @@ const INITIAL_FORM = {
   is_active: true,
 };
 
+function isVideoMedia(url, file) {
+  if (file?.type?.startsWith('video/')) return true;
+  if (!url) return false;
+  return /\.(mp4|webm|mov|ogg)(\?|$)/i.test(url);
+}
+
 export default function AdminPromotions() {
   const [promotions, setPromotions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -29,8 +35,8 @@ export default function AdminPromotions() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingPromo, setEditingPromo] = useState(null);
   const [form, setForm] = useState(INITIAL_FORM);
-  const [imageFile, setImageFile] = useState(null);
-  const [imagePreview, setImagePreview] = useState('');
+  const [mediaFile, setMediaFile] = useState(null);
+  const [mediaPreview, setMediaPreview] = useState('');
   const [saving, setSaving] = useState(false);
 
   // Modal confirmar eliminación
@@ -55,15 +61,15 @@ export default function AdminPromotions() {
 
   const closeModal = useCallback(() => {
     if (saving) return;
-    if (imagePreview && imageFile) {
-      URL.revokeObjectURL(imagePreview);
+    if (mediaPreview && mediaFile) {
+      URL.revokeObjectURL(mediaPreview);
     }
     setModalOpen(false);
     setEditingPromo(null);
     setForm(INITIAL_FORM);
-    setImageFile(null);
-    setImagePreview('');
-  }, [saving, imagePreview, imageFile]);
+    setMediaFile(null);
+    setMediaPreview('');
+  }, [saving, mediaPreview, mediaFile]);
 
   useEffect(() => {
     let active = true;
@@ -103,8 +109,8 @@ export default function AdminPromotions() {
   const openCreateModal = () => {
     setEditingPromo(null);
     setForm(INITIAL_FORM);
-    setImageFile(null);
-    setImagePreview('');
+    setMediaFile(null);
+    setMediaPreview('');
     setError('');
     setModalOpen(true);
   };
@@ -119,8 +125,8 @@ export default function AdminPromotions() {
       end_date: promo.end_date || '',
       is_active: Boolean(promo.is_active),
     });
-    setImageFile(null);
-    setImagePreview(promo.image_url || '');
+    setMediaFile(null);
+    setMediaPreview(promo.image_url || '');
     setError('');
     setModalOpen(true);
   };
@@ -136,11 +142,11 @@ export default function AdminPromotions() {
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (imagePreview && imageFile) {
-      URL.revokeObjectURL(imagePreview);
+    if (mediaPreview && mediaFile) {
+      URL.revokeObjectURL(mediaPreview);
     }
-    setImageFile(file);
-    setImagePreview(URL.createObjectURL(file));
+    setMediaFile(file);
+    setMediaPreview(URL.createObjectURL(file));
   };
 
   const handleSubmit = async (e) => {
@@ -152,13 +158,13 @@ export default function AdminPromotions() {
     setError('');
 
     try {
-      let imageUrl = editingPromo?.image_url || null;
+      let mediaUrl = editingPromo?.image_url || null;
 
-      if (imageFile) {
+      if (mediaFile) {
         if (editingPromo?.image_url) {
           await deleteMediaByUrl(editingPromo.image_url);
         }
-        imageUrl = await uploadMedia(imageFile, 'promotions');
+        mediaUrl = await uploadMedia(mediaFile, 'promotions');
       }
 
       const payload = {
@@ -167,7 +173,7 @@ export default function AdminPromotions() {
         discount_text: form.discount_text.trim() || null,
         start_date: form.start_date || null,
         end_date: form.end_date || null,
-        image_url: imageUrl,
+        image_url: mediaUrl,
         is_active: form.is_active,
       };
 
@@ -218,6 +224,8 @@ export default function AdminPromotions() {
     }
   };
 
+  const previewIsVideo = isVideoMedia(mediaPreview, mediaFile);
+
   return (
     <div className="admin-section">
       <div className="admin-section-header">
@@ -248,72 +256,90 @@ export default function AdminPromotions() {
         </div>
       ) : (
         <div className="admin-products-grid">
-          {promotions.map((promo) => (
-            <article key={promo.id} className="admin-product-card">
-              <div className="admin-product-media">
-                {promo.image_url ? (
-                  <img
-                    src={promo.image_url}
-                    alt={promo.title}
-                    className="admin-product-img"
-                  />
-                ) : (
-                  <div className="admin-product-noimg">Sin banner</div>
-                )}
-
-                <div className="admin-product-badges">
-                  <span
-                    className={`admin-badge ${
-                      promo.is_active ? 'is-success' : 'is-muted'
-                    }`}
-                  >
-                    {promo.is_active ? 'Activa' : 'Inactiva'}
-                  </span>
-                  {promo.discount_text && (
-                    <span className="admin-badge is-gold">
-                      {promo.discount_text}
-                    </span>
+          {promotions.map((promo) => {
+            const promoIsVideo = isVideoMedia(promo.image_url);
+            return (
+              <article key={promo.id} className="admin-product-card">
+                <div className="admin-product-media">
+                  {promo.image_url ? (
+                    promoIsVideo ? (
+                      <video
+                        src={`${promo.image_url}#t=0.001`}
+                        className="admin-product-img"
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        preload="metadata"
+                        disablePictureInPicture
+                        controlsList="nodownload noplaybackrate"
+                        onContextMenu={(e) => e.preventDefault()}
+                      />
+                    ) : (
+                      <img
+                        src={promo.image_url}
+                        alt={promo.title}
+                        className="admin-product-img"
+                      />
+                    )
+                  ) : (
+                    <div className="admin-product-noimg">Sin archivo</div>
                   )}
-                </div>
-              </div>
 
-              <div className="admin-product-body">
-                <h2 className="admin-product-title">{promo.title}</h2>
-                {promo.description && (
-                  <p className="admin-product-meta">{promo.description}</p>
-                )}
-
-                {(promo.start_date || promo.end_date) && (
-                  <div className="admin-promo-dates">
-                    <Calendar size={14} />
-                    <span>
-                      {promo.start_date || 'Inicio libre'} →{' '}
-                      {promo.end_date || 'Sin fecha fin'}
+                  <div className="admin-product-badges">
+                    <span
+                      className={`admin-badge ${
+                        promo.is_active ? 'is-success' : 'is-muted'
+                      }`}
+                    >
+                      {promo.is_active ? 'Activa' : 'Inactiva'}
                     </span>
+                    {promo.discount_text && (
+                      <span className="admin-badge is-gold">
+                        {promo.discount_text}
+                      </span>
+                    )}
                   </div>
-                )}
-
-                <div className="admin-product-actions">
-                  <button
-                    type="button"
-                    className="admin-icon-btn"
-                    onClick={() => openEditModal(promo)}
-                    aria-label={`Editar ${promo.title}`}
-                  >
-                    <Pencil size={16} strokeWidth={2} />
-                  </button>
-                  <button
-                    type="button"
-                    className="admin-icon-btn is-danger"
-                    onClick={() => setPromoToDelete(promo)}
-                    aria-label={`Eliminar ${promo.title}`}
-                  >
-                    <Trash2 size={16} strokeWidth={2} />
-                  </button>
                 </div>
-              </div>
-            </article>
-          ))}
+
+                <div className="admin-product-body">
+                  <h2 className="admin-product-title">{promo.title}</h2>
+                  {promo.description && (
+                    <p className="admin-product-meta">{promo.description}</p>
+                  )}
+
+                  {(promo.start_date || promo.end_date) && (
+                    <div className="admin-promo-dates">
+                      <Calendar size={14} />
+                      <span>
+                        {promo.start_date || 'Inicio libre'} →{' '}
+                        {promo.end_date || 'Sin fecha fin'}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="admin-product-actions">
+                    <button
+                      type="button"
+                      className="admin-icon-btn"
+                      onClick={() => openEditModal(promo)}
+                      aria-label={`Editar ${promo.title}`}
+                    >
+                      <Pencil size={16} strokeWidth={2} />
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-icon-btn is-danger"
+                      onClick={() => setPromoToDelete(promo)}
+                      aria-label={`Eliminar ${promo.title}`}
+                    >
+                      <Trash2 size={16} strokeWidth={2} />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
 
@@ -422,23 +448,42 @@ export default function AdminPromotions() {
               </div>
 
               <div className="admin-field">
-                <label className="admin-label">Imagen promocional</label>
+                <label className="admin-label">Imagen o video promocional</label>
                 <label className="admin-file-drop">
                   <Upload size={18} strokeWidth={1.9} />
                   <span>
-                    {imageFile ? imageFile.name : 'Seleccionar imagen'}
+                    {mediaFile ? mediaFile.name : 'Seleccionar imagen o video'}
                   </span>
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/*,video/*"
                     onChange={handleFileChange}
                     hidden
                   />
                 </label>
 
-                {imagePreview && (
+                {mediaPreview && (
                   <div className="admin-logo-preview">
-                    <img src={imagePreview} alt="Vista previa" />
+                    {previewIsVideo ? (
+                      <video
+                        src={mediaPreview}
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        disablePictureInPicture
+                        controlsList="nodownload noplaybackrate"
+                        onContextMenu={(e) => e.preventDefault()}
+                        style={{
+                          width: '100%',
+                          maxHeight: '220px',
+                          objectFit: 'cover',
+                          borderRadius: '12px',
+                        }}
+                      />
+                    ) : (
+                      <img src={mediaPreview} alt="Vista previa" />
+                    )}
                   </div>
                 )}
               </div>
