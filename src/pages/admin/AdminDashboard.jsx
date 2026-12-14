@@ -3,11 +3,10 @@ import { Link } from 'react-router-dom';
 import {
   ArrowDownCircle,
   ArrowUpCircle,
-  Clock,
   Glasses,
   Plus,
-  Stethoscope,
   Tag,
+  Tags,
   Wallet,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
@@ -59,35 +58,42 @@ export default function AdminDashboard() {
       ]) => {
         if (!active) return;
 
-        if (prodErr || promoErr || brandErr || txErr) {
-          setError('No se pudo cargar el resumen completo del panel.');
-        } else {
-          const allProducts = productsData || [];
-          const activeProds = allProducts.filter((p) => p.is_active).length;
-          const activePromos = (promosData || []).filter((p) => p.is_active).length;
+        const allProducts = prodErr ? [] : productsData || [];
+        const activeProds = allProducts.filter((p) => p.is_active).length;
+        const activePromos = promoErr
+          ? 0
+          : (promosData || []).filter((p) => p.is_active).length;
 
-          let income = 0;
-          let expense = 0;
-          for (const tx of txData || []) {
-            const val = Number(tx.amount) || 0;
-            if (tx.type === 'expense') expense += val;
-            else income += val;
-          }
+        let income = 0;
+        let expense = 0;
+        const safeTx = txErr ? [] : txData || [];
 
-          setStats({
-            activeProducts: activeProds,
-            totalProducts: allProducts.length,
-            activePromotions: activePromos,
-            brandsCount: brandsTotal || 0,
-            income,
-            expense,
-            balance: income - expense,
-          });
-
-          setRecentProducts(allProducts.slice(0, 4));
-          setRecentTransactions((txData || []).slice(0, 4));
+        for (const tx of safeTx) {
+          const val = Number(tx.amount) || 0;
+          if (tx.type === 'expense') expense += val;
+          else income += val;
         }
 
+        if (prodErr || promoErr || brandErr || txErr) {
+          setError(
+            'Algunas métricas no pudieron cargarse por completo; revisa permisos o tablas en Supabase.'
+          );
+        } else {
+          setError('');
+        }
+
+        setStats({
+          activeProducts: activeProds,
+          totalProducts: allProducts.length,
+          activePromotions: activePromos,
+          brandsCount: brandErr ? 0 : brandsTotal || 0,
+          income,
+          expense,
+          balance: income - expense,
+        });
+
+        setRecentProducts(allProducts.slice(0, 4));
+        setRecentTransactions(safeTx.slice(0, 4));
         setLoading(false);
       }
     );
@@ -103,13 +109,13 @@ export default function AdminDashboard() {
         <div>
           <h1 className="admin-page-title">Resumen</h1>
           <p className="admin-page-desc">
-            Vista general del catálogo, promociones y estado financiero de Hollywood Óptica.
+            Vista general de citas, catálogo, promociones y finanzas.
           </p>
         </div>
 
-        <Link to="/admin/productos" className="btn btn-primary">
+        <Link to="/admin/citas" className="btn btn-primary">
           <Plus size={18} strokeWidth={2} />
-          <span>Gestionar productos</span>
+          <span>Agenda de citas</span>
         </Link>
       </div>
 
@@ -119,12 +125,11 @@ export default function AdminDashboard() {
         <div className="admin-empty-box">Cargando métricas del panel...</div>
       ) : (
         <>
-          {/* KPIs principales */}
           <div className="admin-dash-kpis">
             <Link to="/admin/productos" className="admin-kpi-card admin-kpi-link">
               <div className="admin-kpi-top">
                 <span className="admin-kpi-label">Productos activos</span>
-                <Glasses size={19} className="admin-kpi-balance" />
+                <Glasses size={18} className="admin-kpi-balance" />
               </div>
               <strong className="admin-kpi-value">
                 {stats.activeProducts}{' '}
@@ -135,7 +140,7 @@ export default function AdminDashboard() {
             <Link to="/admin/promociones" className="admin-kpi-card admin-kpi-link">
               <div className="admin-kpi-top">
                 <span className="admin-kpi-label">Promociones activas</span>
-                <Tag size={19} className="admin-kpi-balance" />
+                <Tag size={18} className="admin-kpi-balance" />
               </div>
               <strong className="admin-kpi-value">{stats.activePromotions}</strong>
             </Link>
@@ -143,7 +148,7 @@ export default function AdminDashboard() {
             <Link to="/admin/catalogos" className="admin-kpi-card admin-kpi-link">
               <div className="admin-kpi-top">
                 <span className="admin-kpi-label">Marcas registradas</span>
-                <Glasses size={19} className="admin-kpi-balance" />
+                <Tags size={18} className="admin-kpi-balance" />
               </div>
               <strong className="admin-kpi-value">{stats.brandsCount}</strong>
             </Link>
@@ -151,7 +156,7 @@ export default function AdminDashboard() {
             <Link to="/admin/finanzas" className="admin-kpi-card admin-kpi-link">
               <div className="admin-kpi-top">
                 <span className="admin-kpi-label">Balance neto</span>
-                <Wallet size={19} className="admin-kpi-balance" />
+                <Wallet size={18} className="admin-kpi-balance" />
               </div>
               <strong
                 className={`admin-kpi-value ${
@@ -163,37 +168,12 @@ export default function AdminDashboard() {
             </Link>
           </div>
 
-          {/* Accesos directos */}
-          <div className="admin-quick-actions">
-            <Link to="/admin/productos" className="admin-quick-btn">
-              <Glasses size={17} />
-              <span>Catálogo de aros</span>
-            </Link>
-            <Link to="/admin/promociones" className="admin-quick-btn">
-              <Tag size={17} />
-              <span>Promociones</span>
-            </Link>
-            <Link to="/admin/optometrista" className="admin-quick-btn">
-              <Stethoscope size={17} />
-              <span>Optometrista</span>
-            </Link>
-            <Link to="/admin/local" className="admin-quick-btn">
-              <Clock size={17} />
-              <span>Local y Horarios</span>
-            </Link>
-            <Link to="/admin/finanzas" className="admin-quick-btn">
-              <Wallet size={17} />
-              <span>Registrar ingreso/egreso</span>
-            </Link>
-          </div>
-
-          {/* Dos columnas: Productos recientes + Últimos movimientos */}
           <div className="admin-dash-grid">
             <section className="admin-dash-panel">
               <div className="admin-dash-panel-head">
                 <h2 className="admin-subtitle">Productos recientes</h2>
                 <Link to="/admin/productos" className="admin-dash-more">
-                  Ver todos
+                  Ver Productos
                 </Link>
               </div>
 
@@ -225,7 +205,7 @@ export default function AdminDashboard() {
               <div className="admin-dash-panel-head">
                 <h2 className="admin-subtitle">Últimos movimientos</h2>
                 <Link to="/admin/finanzas" className="admin-dash-more">
-                  Ir a finanzas
+                  Ver Finanzas
                 </Link>
               </div>
 
