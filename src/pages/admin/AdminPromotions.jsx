@@ -20,8 +20,7 @@ const INITIAL_FORM = {
   is_active: true,
 };
 
-function isVideoMedia(url, file) {
-  if (file?.type?.startsWith('video/')) return true;
+function isVideoUrl(url) {
   if (!url) return false;
   return /\.(mp4|webm|mov|ogg)(\?|$)/i.test(url);
 }
@@ -35,8 +34,13 @@ export default function AdminPromotions() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingPromo, setEditingPromo] = useState(null);
   const [form, setForm] = useState(INITIAL_FORM);
-  const [mediaFile, setMediaFile] = useState(null);
-  const [mediaPreview, setMediaPreview] = useState('');
+
+  // Archivos y vistas previas separados para imagen y video
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState('');
+  const [videoFile, setVideoFile] = useState(null);
+  const [videoPreview, setVideoPreview] = useState('');
+
   const [saving, setSaving] = useState(false);
 
   // Modal confirmar eliminación
@@ -59,17 +63,26 @@ export default function AdminPromotions() {
     setLoading(false);
   }, []);
 
+  const clearPreviews = useCallback(() => {
+    if (imagePreview && imageFile) {
+      URL.revokeObjectURL(imagePreview);
+    }
+    if (videoPreview && videoFile) {
+      URL.revokeObjectURL(videoPreview);
+    }
+  }, [imagePreview, imageFile, videoPreview, videoFile]);
+
   const closeModal = useCallback(() => {
     if (saving) return;
-    if (mediaPreview && mediaFile) {
-      URL.revokeObjectURL(mediaPreview);
-    }
+    clearPreviews();
     setModalOpen(false);
     setEditingPromo(null);
     setForm(INITIAL_FORM);
-    setMediaFile(null);
-    setMediaPreview('');
-  }, [saving, mediaPreview, mediaFile]);
+    setImageFile(null);
+    setImagePreview('');
+    setVideoFile(null);
+    setVideoPreview('');
+  }, [saving, clearPreviews]);
 
   useEffect(() => {
     let active = true;
@@ -109,13 +122,22 @@ export default function AdminPromotions() {
   const openCreateModal = () => {
     setEditingPromo(null);
     setForm(INITIAL_FORM);
-    setMediaFile(null);
-    setMediaPreview('');
+    setImageFile(null);
+    setImagePreview('');
+    setVideoFile(null);
+    setVideoPreview('');
     setError('');
     setModalOpen(true);
   };
 
   const openEditModal = (promo) => {
+    const existingMedia = promo.image_url || promo.media_url || '';
+    const existingIsVideo = isVideoUrl(existingMedia);
+
+    const resolvedImage = existingIsVideo ? '' : existingMedia;
+    const resolvedVideo =
+      promo.video_url || (existingIsVideo ? existingMedia : '');
+
     setEditingPromo(promo);
     setForm({
       title: promo.title || '',
@@ -125,8 +147,10 @@ export default function AdminPromotions() {
       end_date: promo.end_date || '',
       is_active: Boolean(promo.is_active),
     });
-    setMediaFile(null);
-    setMediaPreview(promo.image_url || '');
+    setImageFile(null);
+    setImagePreview(resolvedImage);
+    setVideoFile(null);
+    setVideoPreview(resolvedVideo);
     setError('');
     setModalOpen(true);
   };
@@ -139,14 +163,24 @@ export default function AdminPromotions() {
     }));
   };
 
-  const handleFileChange = (e) => {
+  const handleImageChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (mediaPreview && mediaFile) {
-      URL.revokeObjectURL(mediaPreview);
+    if (imagePreview && imageFile) {
+      URL.revokeObjectURL(imagePreview);
     }
-    setMediaFile(file);
-    setMediaPreview(URL.createObjectURL(file));
+    setImageFile(file);
+    setImagePreview(URL.createObjectURL(file));
+  };
+
+  const handleVideoChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (videoPreview && videoFile) {
+      URL.revokeObjectURL(videoPreview);
+    }
+    setVideoFile(file);
+    setVideoPreview(URL.createObjectURL(file));
   };
 
   const handleSubmit = async (e) => {
@@ -158,22 +192,38 @@ export default function AdminPromotions() {
     setError('');
 
     try {
-      let mediaUrl = editingPromo?.image_url || null;
+      const prevRawMedia = editingPromo?.image_url || editingPromo?.media_url || null;
+      const prevWasVideo = isVideoUrl(prevRawMedia);
+      const prevImageUrl = prevWasVideo ? null : prevRawMedia;
+      const prevVideoUrl =
+        editingPromo?.video_url || (prevWasVideo ? prevRawMedia : null);
 
-      if (mediaFile) {
-        if (editingPromo?.image_url) {
-          await deleteMediaByUrl(editingPromo.image_url);
+      let finalImageUrl = prevImageUrl;
+      let finalVideoUrl = prevVideoUrl;
+
+      if (imageFile) {
+        if (prevImageUrl) {
+          await deleteMediaByUrl(prevImageUrl);
         }
-        mediaUrl = await uploadMedia(mediaFile, 'promotions');
+        finalImageUrl = await uploadMedia(imageFile, 'promotions');
       }
 
+      if (videoFile) {
+        if (prevVideoUrl) {
+          await deleteMediaByUrl(prevVideoUrl);
+        }
+        finalVideoUrl = await uploadMedia(videoFile, 'promotions');
+      }
+
+      // image_url guarda la imagen si existe; si solo hay video, mantiene compatibilidad
       const payload = {
         title: trimmedTitle,
         description: form.description.trim() || null,
         discount_text: form.discount_text.trim() || null,
         start_date: form.start_date || null,
         end_date: form.end_date || null,
-        image_url: mediaUrl,
+        image_url: finalImageUrl || null,
+        video_url: finalVideoUrl || null,
         is_active: form.is_active,
       };
 
@@ -205,8 +255,15 @@ export default function AdminPromotions() {
     setError('');
 
     try {
-      if (promoToDelete.image_url) {
-        await deleteMediaByUrl(promoToDelete.image_url);
+      const urlsToDelete = [
+        promoToDelete.image_url,
+        promoToDelete.video_url,
+        promoToDelete.media_url,
+      ].filter(Boolean);
+
+      const uniqueUrls = [...new Set(urlsToDelete)];
+      for (const url of uniqueUrls) {
+        await deleteMediaByUrl(url);
       }
 
       const { error: delErr } = await supabase
@@ -223,8 +280,6 @@ export default function AdminPromotions() {
       setDeleting(false);
     }
   };
-
-  const previewIsVideo = isVideoMedia(mediaPreview, mediaFile);
 
   return (
     <div className="admin-section">
@@ -257,31 +312,33 @@ export default function AdminPromotions() {
       ) : (
         <div className="admin-products-grid">
           {promotions.map((promo) => {
-            const promoIsVideo = isVideoMedia(promo.image_url);
+            const rawMedia = promo.image_url || promo.media_url || null;
+            const cardImage = !isVideoUrl(rawMedia) ? rawMedia : null;
+            const cardVideo =
+              promo.video_url || (isVideoUrl(rawMedia) ? rawMedia : null);
+
             return (
               <article key={promo.id} className="admin-product-card">
                 <div className="admin-product-media">
-                  {promo.image_url ? (
-                    promoIsVideo ? (
-                      <video
-                        src={`${promo.image_url}#t=0.001`}
-                        className="admin-product-img"
-                        autoPlay
-                        loop
-                        muted
-                        playsInline
-                        preload="metadata"
-                        disablePictureInPicture
-                        controlsList="nodownload noplaybackrate"
-                        onContextMenu={(e) => e.preventDefault()}
-                      />
-                    ) : (
-                      <img
-                        src={promo.image_url}
-                        alt={promo.title}
-                        className="admin-product-img"
-                      />
-                    )
+                  {cardVideo ? (
+                    <video
+                      src={`${cardVideo}#t=0.001`}
+                      className="admin-product-img"
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      preload="metadata"
+                      disablePictureInPicture
+                      controlsList="nodownload noplaybackrate"
+                      onContextMenu={(e) => e.preventDefault()}
+                    />
+                  ) : cardImage ? (
+                    <img
+                      src={cardImage}
+                      alt={promo.title}
+                      className="admin-product-img"
+                    />
                   ) : (
                     <div className="admin-product-noimg">Sin archivo</div>
                   )}
@@ -447,26 +504,52 @@ export default function AdminPromotions() {
                 </div>
               </div>
 
-              <div className="admin-field">
-                <label className="admin-label">Imagen o video promocional</label>
-                <label className="admin-file-drop">
-                  <Upload size={18} strokeWidth={1.9} />
-                  <span>
-                    {mediaFile ? mediaFile.name : 'Seleccionar imagen o video'}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*,video/*"
-                    onChange={handleFileChange}
-                    hidden
-                  />
-                </label>
+              <div className="admin-form-grid">
+                <div className="admin-field">
+                  <label className="admin-label">
+                    Imagen promocional (para inicio y tarjeta)
+                  </label>
+                  <label className="admin-file-drop">
+                    <Upload size={18} strokeWidth={1.9} />
+                    <span>
+                      {imageFile ? imageFile.name : 'Seleccionar imagen'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageChange}
+                      hidden
+                    />
+                  </label>
 
-                {mediaPreview && (
-                  <div className="admin-logo-preview">
-                    {previewIsVideo ? (
+                  {imagePreview && (
+                    <div className="admin-logo-preview">
+                      <img src={imagePreview} alt="Vista previa de imagen" />
+                    </div>
+                  )}
+                </div>
+
+                <div className="admin-field">
+                  <label className="admin-label">
+                    Video promocional (opcional, misma promoción)
+                  </label>
+                  <label className="admin-file-drop">
+                    <Upload size={18} strokeWidth={1.9} />
+                    <span>
+                      {videoFile ? videoFile.name : 'Seleccionar video'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="video/*"
+                      onChange={handleVideoChange}
+                      hidden
+                    />
+                  </label>
+
+                  {videoPreview && (
+                    <div className="admin-logo-preview">
                       <video
-                        src={mediaPreview}
+                        src={videoPreview}
                         autoPlay
                         loop
                         muted
@@ -481,11 +564,9 @@ export default function AdminPromotions() {
                           borderRadius: '12px',
                         }}
                       />
-                    ) : (
-                      <img src={mediaPreview} alt="Vista previa" />
-                    )}
-                  </div>
-                )}
+                    </div>
+                  )}
+                </div>
               </div>
 
               <label className="admin-check-label">

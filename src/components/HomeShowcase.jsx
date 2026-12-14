@@ -39,6 +39,24 @@ const REVIEWS = [
   },
 ];
 
+function isVideoUrl(url) {
+  if (!url) return false;
+  return /\.(mp4|webm|mov|ogg)(\?|$)/i.test(url);
+}
+
+function getPromoImageCandidate(promo) {
+  if (!promo) return null;
+  const directCandidates = [
+    promo.poster_url,
+    promo.thumbnail_url,
+    promo.banner_url,
+    promo.imagen_url,
+    promo.image_url,
+  ].filter(Boolean);
+
+  return directCandidates.find((url) => !isVideoUrl(url)) || null;
+}
+
 function getTodayStatus(rows) {
   if (!rows || rows.length === 0) return null;
   const now = new Date();
@@ -79,6 +97,7 @@ function getFirstImage(product) {
 export default function HomeShowcase() {
   const [products, setProducts] = useState([]);
   const [activePromo, setActivePromo] = useState(null);
+  const [matchedPromoImg, setMatchedPromoImg] = useState(null);
   const [storeStatus, setStoreStatus] = useState(null);
   const [localPhoto, setLocalPhoto] = useState(null);
 
@@ -104,16 +123,48 @@ export default function HomeShowcase() {
         setProducts(list);
       });
 
-    // 2. Promoción activa
+    // 2. Promoción activa + vinculación con imagen de la misma promoción si existe
     supabase
       .from('promotions')
       .select('*')
       .eq('is_active', true)
       .order('created_at', { ascending: false })
-      .limit(1)
+      .limit(10)
       .then(({ data }) => {
         if (!active || !data?.length) return;
-        setActivePromo(data[0]);
+        const primary = data[0];
+        setActivePromo(primary);
+
+        const ownImg = getPromoImageCandidate(primary);
+        if (ownImg) {
+          setMatchedPromoImg(ownImg);
+          return;
+        }
+
+        const primaryTitle = String(primary.title || primary.name || '')
+          .trim()
+          .toLowerCase();
+        const primaryDiscount = String(primary.discount_text || '')
+          .trim()
+          .toLowerCase();
+
+        const siblingWithImg = data.slice(1).find((item) => {
+          const candidateImg = getPromoImageCandidate(item);
+          if (!candidateImg) return false;
+          const sameTitle =
+            primaryTitle &&
+            String(item.title || item.name || '').trim().toLowerCase() ===
+              primaryTitle;
+          const sameDiscount =
+            primaryDiscount &&
+            String(item.discount_text || '').trim().toLowerCase() ===
+              primaryDiscount;
+          return sameTitle || sameDiscount;
+        });
+
+        setMatchedPromoImg(
+          siblingWithImg ? getPromoImageCandidate(siblingWithImg) : null
+        );
       });
 
     // 3. Estado en vivo
@@ -147,8 +198,30 @@ export default function HomeShowcase() {
     };
   }, []);
 
-  const promoImg =
+  const rawPromoMedia =
     activePromo?.image_url || activePromo?.banner_url || activePromo?.media_url || null;
+  const promoIsOnlyVideo = Boolean(
+    !matchedPromoImg && rawPromoMedia && isVideoUrl(rawPromoMedia)
+  );
+  const promoImg = matchedPromoImg;
+
+  const promoBadge =
+    activePromo?.discount_text ||
+    activePromo?.badge_text ||
+    activePromo?.badge ||
+    null;
+
+  const promoSummary =
+    activePromo?.description ||
+    (activePromo?.end_date
+      ? `Vigente hasta ${activePromo.end_date}.`
+      : 'Beneficio disponible en Óptica Hollywood.');
+
+  const promoCardClass = promoImg
+    ? 'visual-bento-card has-bg'
+    : promoIsOnlyVideo
+      ? 'visual-bento-card is-video-promo-bg'
+      : 'visual-bento-card is-gold-bg';
 
   return (
     <div className="home-showcase">
@@ -191,14 +264,14 @@ export default function HomeShowcase() {
           <div className="visual-bento-grid">
             <Link
               to={activePromo ? '/promociones' : '/optometrista'}
-              className={`visual-bento-card ${promoImg ? 'has-bg' : 'is-gold-bg'}`}
+              className={promoCardClass}
               style={promoImg ? { backgroundImage: `url(${promoImg})` } : undefined}
             >
-              <div className="visual-bento-scrim" />
+              {promoImg && <div className="visual-bento-scrim" />}
               <div className="visual-bento-top">
                 <span className="visual-bento-pill">
                   <Tag size={13} />
-                  {activePromo ? 'Promoción' : 'Examen visual'}
+                  {activePromo ? promoBadge || 'Promoción' : 'Examen visual'}
                 </span>
                 <span className="visual-bento-arrow">
                   <ArrowUpRight size={18} />
@@ -210,6 +283,9 @@ export default function HomeShowcase() {
                     ? activePromo.title || activePromo.name
                     : 'Cuida tu vista con nosotros'}
                 </h3>
+                {promoIsOnlyVideo && (
+                  <p className="visual-bento-summary">{promoSummary}</p>
+                )}
               </div>
             </Link>
 

@@ -131,6 +131,13 @@
     background: linear-gradient(135deg, #a67c2e, #5c4213);
 }
 
+.visual-bento-card.is-video-promo-bg {
+    background:
+        radial-gradient(circle at top right, rgba(212, 175, 55, 0.24), transparent 55%),
+        linear-gradient(155deg, #1b1915 0%, #111111 100%);
+    border-color: rgba(212, 175, 55, 0.35);
+}
+
 .visual-bento-card.is-dark-bg {
     background:
         radial-gradient(circle at 85% 20%, rgba(212, 175, 55, 0.28), transparent 55%),
@@ -209,6 +216,14 @@
     font-weight: 700;
     color: #ffffff;
     line-height: 1.2;
+}
+
+.visual-bento-summary {
+    margin: 6px 0 0;
+    font-size: 0.88rem;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.84);
+    max-width: 92%;
 }
 
 /* 3. Reseñas 5 estrellas */

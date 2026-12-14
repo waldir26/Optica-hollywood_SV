@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarClock,
   Maximize2,
@@ -44,23 +44,71 @@ function formatValidity(promo) {
   return promo.validity || promo.vigencia || null;
 }
 
-function PromoCard({ promo, isExpandedHere, onExpand }) {
+function buildPromoCards(promotions) {
+  const cards = [];
+
+  for (const promo of promotions) {
+    const rawImage = promo.image_url || promo.imagen_url || null;
+    const imageUrl = rawImage && !isVideoUrl(rawImage) ? rawImage : null;
+    const videoUrl =
+      promo.video_url ||
+      (rawImage && isVideoUrl(rawImage) ? rawImage : null) ||
+      (promo.media_url && isVideoUrl(promo.media_url) ? promo.media_url : null);
+
+    if (imageUrl && videoUrl) {
+      // Tarjeta 1: imagen arriba
+      cards.push({
+        cardKey: `${promo.id}-image`,
+        sourceId: promo.id,
+        promo,
+        mediaUrl: imageUrl,
+        isVideo: false,
+      });
+      // Tarjeta 2: video abajo en su propia tarjeta independiente
+      cards.push({
+        cardKey: `${promo.id}-video`,
+        sourceId: promo.id,
+        promo,
+        mediaUrl: videoUrl,
+        isVideo: true,
+      });
+    } else if (videoUrl) {
+      cards.push({
+        cardKey: `${promo.id}-video`,
+        sourceId: promo.id,
+        promo,
+        mediaUrl: videoUrl,
+        isVideo: true,
+      });
+    } else {
+      cards.push({
+        cardKey: `${promo.id}-image`,
+        sourceId: promo.id,
+        promo,
+        mediaUrl: imageUrl,
+        isVideo: false,
+      });
+    }
+  }
+
+  return cards;
+}
+
+function PromoCard({ item, isExpandedHere, onExpand }) {
   const [muted, setMuted] = useState(true);
   const videoRef = useRef(null);
 
+  const { promo, mediaUrl, isVideo, cardKey } = item;
   const title = promo.title || promo.titulo || 'Promoción';
   const description = promo.description || promo.descripcion || '';
   const badge = getBadgeLabel(promo);
   const validity = formatValidity(promo);
-  const mediaUrl =
-    promo.image_url || promo.imagen_url || promo.media_url || null;
-  const isVideo = isVideoUrl(mediaUrl);
 
   const whatsappUrl = buildWhatsAppLink(
     `Hola, me gustaría consultar sobre la promoción: "${title}".`
   );
 
-  // Evita que suene el video de la tarjeta mientras está abierto en el visor ampliado
+  // Evita que suene el video de esta tarjeta mientras está abierto en el visor ampliado
   useEffect(() => {
     const videoEl = videoRef.current;
     if (!isVideo || !videoEl) return;
@@ -76,11 +124,13 @@ function PromoCard({ promo, isExpandedHere, onExpand }) {
 
   const handleExpand = (e) => {
     e?.preventDefault?.();
+    if (!mediaUrl) return;
+
     const currentTime =
       isVideo && videoRef.current ? videoRef.current.currentTime || 0 : 0;
 
     onExpand({
-      id: promo.id,
+      cardKey,
       title,
       badge,
       validity,
@@ -226,6 +276,8 @@ export default function Promotions() {
     };
   }, []);
 
+  const cards = useMemo(() => buildPromoCards(promotions), [promotions]);
+
   const handleOpenPromo = (promoData) => {
     setModalMuted(Boolean(promoData.muted));
     setSelectedPromo(promoData);
@@ -286,19 +338,19 @@ export default function Promotions() {
           <div className="promotions-empty">
             <p>Cargando promociones...</p>
           </div>
-        ) : promotions.length === 0 ? (
+        ) : cards.length === 0 ? (
           <div className="promotions-empty">
             <p>Por el momento no hay promociones activas. Vuelve pronto.</p>
           </div>
         ) : (
           <div className="promotions-grid">
-            {promotions.map((promo) => (
+            {cards.map((item) => (
               <PromoCard
-                key={promo.id}
-                promo={promo}
+                key={item.cardKey}
+                item={item}
                 isExpandedHere={
                   Boolean(selectedPromo?.isVideo) &&
-                  selectedPromo?.id === promo.id
+                  selectedPromo?.cardKey === item.cardKey
                 }
                 onExpand={handleOpenPromo}
               />
