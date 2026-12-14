@@ -98,8 +98,27 @@ export default function AdminCatalogs() {
   }, [saving]);
 
   useEffect(() => {
-    fetchItems(activeTab);
-  }, [activeTab, fetchItems]);
+    let cancelled = false;
+
+    supabase
+      .from(activeTab)
+      .select('*')
+      .order('name', { ascending: true })
+      .then(({ data, error: fetchError }) => {
+        if (cancelled) return;
+
+        if (fetchError) {
+          setError('No se pudieron cargar los registros.');
+        } else {
+          setItems(data || []);
+        }
+        setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab]);
 
   useEffect(() => {
     if (!modalOpen && !itemToDelete) return;

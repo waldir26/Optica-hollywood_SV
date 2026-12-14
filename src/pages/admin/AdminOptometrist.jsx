@@ -52,6 +52,32 @@ function buildDefaultHours() {
   }));
 }
 
+function mergeBusinessHours(hoursData) {
+  return DAYS_OF_WEEK.map((day) => {
+    const existing = (hoursData || []).find(
+      (h) => Number(h.day_of_week) === day.value
+    );
+    if (existing) {
+      return {
+        id: existing.id,
+        day_of_week: day.value,
+        label: day.label,
+        open_time: (existing.open_time || '08:30').slice(0, 5),
+        close_time: (existing.close_time || '17:30').slice(0, 5),
+        is_closed: Boolean(existing.is_closed),
+      };
+    }
+    return {
+      id: null,
+      day_of_week: day.value,
+      label: day.label,
+      open_time: '08:30',
+      close_time: '17:30',
+      is_closed: day.value === 0,
+    };
+  });
+}
+
 function LocalAndHoursTab() {
   const [mediaList, setMediaList] = useState([]);
   const [hoursList, setHoursList] = useState(buildDefaultHours);
@@ -90,32 +116,7 @@ function LocalAndHoursTab() {
       setError('No se pudo cargar la información del local o los horarios.');
     } else {
       setMediaList(mediaData || []);
-
-      const mergedHours = DAYS_OF_WEEK.map((day) => {
-        const existing = (hoursData || []).find(
-          (h) => Number(h.day_of_week) === day.value
-        );
-        if (existing) {
-          return {
-            id: existing.id,
-            day_of_week: day.value,
-            label: day.label,
-            open_time: (existing.open_time || '08:30').slice(0, 5),
-            close_time: (existing.close_time || '17:30').slice(0, 5),
-            is_closed: Boolean(existing.is_closed),
-          };
-        }
-        return {
-          id: null,
-          day_of_week: day.value,
-          label: day.label,
-          open_time: '08:30',
-          close_time: '17:30',
-          is_closed: day.value === 0,
-        };
-      });
-
-      setHoursList(mergedHours);
+      setHoursList(mergeBusinessHours(hoursData));
     }
 
     setLoading(false);
@@ -134,8 +135,32 @@ function LocalAndHoursTab() {
   }, [savingMedia, mediaPreview, mediaFile]);
 
   useEffect(() => {
-    loadLocationData();
-  }, [loadLocationData]);
+    let cancelled = false;
+
+    Promise.all([
+      supabase
+        .from('local_media')
+        .select('*')
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: false }),
+      supabase.from('business_hours').select('*'),
+    ]).then(([{ data: mediaData, error: mediaErr }, { data: hoursData, error: hoursErr }]) => {
+      if (cancelled) return;
+
+      if (mediaErr || hoursErr) {
+        setError('No se pudo cargar la información del local o los horarios.');
+      } else {
+        setMediaList(mediaData || []);
+        setHoursList(mergeBusinessHours(hoursData));
+      }
+
+      setLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!modalOpen && !mediaToDelete) return;
@@ -735,8 +760,27 @@ export default function AdminOptometrist() {
   }, [saving, mediaPreview, mediaFile]);
 
   useEffect(() => {
-    loadProfiles();
-  }, [loadProfiles]);
+    let cancelled = false;
+
+    supabase
+      .from('optometrists')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .then(({ data, error: fetchErr }) => {
+        if (cancelled) return;
+
+        if (fetchErr) {
+          setError('No se pudo cargar la información del optometrista.');
+        } else {
+          setProfiles(data || []);
+        }
+        setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!modalOpen && !profileToDelete) return;

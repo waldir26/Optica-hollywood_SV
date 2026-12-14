@@ -58,6 +58,15 @@ const INITIAL_FORM = {
 
 const PAGE_SIZE = 10;
 
+function normalizeProducts(productsData) {
+  return (productsData || []).map((prod) => ({
+    ...prod,
+    product_images: [...(prod.product_images || [])].sort(
+      (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
+    ),
+  }));
+}
+
 export default function AdminProducts() {
   const [activeSubTab, setActiveSubTab] = useState('products'); // 'products' | 'catalogs'
 
@@ -122,14 +131,7 @@ export default function AdminProducts() {
       setBrands(brandsData || []);
       setCategories(categoriesData || []);
       setFrameTypes(frameTypesData || []);
-
-      const normalized = (productsData || []).map((prod) => ({
-        ...prod,
-        product_images: [...(prod.product_images || [])].sort(
-          (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
-        ),
-      }));
-      setProducts(normalized);
+      setProducts(normalizeProducts(productsData));
     }
 
     setLoading(false);
@@ -149,8 +151,50 @@ export default function AdminProducts() {
   }, [saving, newImages]);
 
   useEffect(() => {
-    loadCatalogsAndProducts();
-  }, [loadCatalogsAndProducts]);
+    let cancelled = false;
+
+    Promise.all([
+      supabase.from('brands').select('id, name').order('name'),
+      supabase.from('categories').select('id, name').order('name'),
+      supabase.from('frame_types').select('id, name').order('name'),
+      supabase
+        .from('products')
+        .select(
+          `
+          *,
+          brands ( id, name ),
+          categories ( id, name ),
+          frame_types ( id, name ),
+          product_images ( id, angle, image_url, sort_order )
+        `
+        )
+        .order('created_at', { ascending: false }),
+    ]).then(
+      ([
+        { data: brandsData, error: brandsErr },
+        { data: categoriesData, error: categoriesErr },
+        { data: frameTypesData, error: frameTypesErr },
+        { data: productsData, error: productsErr },
+      ]) => {
+        if (cancelled) return;
+
+        if (brandsErr || categoriesErr || frameTypesErr || productsErr) {
+          setError('No se pudieron cargar los productos o catálogos.');
+        } else {
+          setBrands(brandsData || []);
+          setCategories(categoriesData || []);
+          setFrameTypes(frameTypesData || []);
+          setProducts(normalizeProducts(productsData));
+        }
+
+        setLoading(false);
+      }
+    );
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!modalOpen && !productToDelete) return;
