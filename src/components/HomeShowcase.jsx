@@ -10,28 +10,32 @@ const REVIEWS = [
     name: 'Carlos M.',
     tag: 'Examen visual + Aros',
     rating: 5,
-    comment: 'Excelente atención en Bo. La Merced. Me ayudaron a elegir unos aros súper cómodos y la graduación quedó perfecta.',
+    comment:
+      'Excelente atención en Bo. La Merced. Me ayudaron a elegir unos aros súper cómodos y la graduación quedó perfecta.',
   },
   {
     id: 2,
     name: 'Andrea R.',
     tag: 'Lentes graduados',
     rating: 5,
-    comment: 'Tienen estilos modernos que no se ven en cualquier óptica. El trato del optometrista fue súper claro y profesional.',
+    comment:
+      'Tienen estilos modernos que no se ven en cualquier óptica. El trato del optometrista fue súper claro y profesional.',
   },
   {
     id: 3,
     name: 'José Luis G.',
     tag: 'Aros de marca',
     rating: 5,
-    comment: 'Buen precio, entrega puntual y mucha variedad en marcas originales. 100% recomendados en San Miguel.',
+    comment:
+      'Buen precio, entrega puntual y mucha variedad en marcas originales. 100% recomendados en San Miguel.',
   },
   {
     id: 4,
     name: 'Sofía H.',
     tag: 'Lentes antirreflejo',
     rating: 5,
-    comment: 'Paso horas frente a la computadora y los lentes con filtro que me recomendaron me cambiaron el día por completo.',
+    comment:
+      'Paso horas frente a la computadora y los lentes con filtro que me recomendaron me cambiaron el día por completo.',
   },
 ];
 
@@ -244,7 +248,7 @@ export default function HomeShowcase() {
       </section>
 
       {/* 3. 4 Recomendaciones con 5 estrellas */}
-      <section className="showcase-section showcase-section-last">
+      <section className="showcase-section">
         <div className="container">
           <div className="showcase-head">
             <div>
@@ -272,6 +276,65 @@ export default function HomeShowcase() {
                 </div>
               </article>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Redes sociales centradas, sin contenedor y solo con íconos en color oficial */}
+      <section className="showcase-section showcase-section-last">
+        <div className="container">
+          <div className="social-centered">
+            <span className="social-eyebrow">Conecta con nosotros</span>
+            <h2 className="social-title">Síguenos en redes sociales</h2>
+
+            <div className="social-links-row" aria-label="Redes sociales de Óptica Hollywood">
+              <a
+                href="https://www.instagram.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="social-icon-btn is-instagram"
+                aria-label="Instagram"
+                title="Instagram"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="social-svg"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                >
+                  <rect x="3" y="3" width="18" height="18" rx="5" />
+                  <circle cx="12" cy="12" r="4" />
+                  <circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none" />
+                </svg>
+              </a>
+
+              <a
+                href="https://www.facebook.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="social-icon-btn is-facebook"
+                aria-label="Facebook"
+                title="Facebook"
+              >
+                <svg viewBox="0 0 24 24" className="social-svg" fill="currentColor">
+                  <path d="M13.5 22v-8.2h2.8l.4-3.2h-3.2V8.5c0-.9.3-1.6 1.6-1.6h1.7V4c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.4H8v3.2h2.7V22h2.8z" />
+                </svg>
+              </a>
+
+              <a
+                href="https://www.tiktok.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="social-icon-btn is-tiktok"
+                aria-label="TikTok"
+                title="TikTok"
+              >
+                <svg viewBox="0 0 24 24" className="social-svg" fill="currentColor">
+                  <path d="M19.6 6.2a4.8 4.8 0 0 1-3.1-4.1h-3.2v13.4a2.9 2.9 0 1 1-2-2.8V9.4a6.1 6.1 0 1 0 5.2 6V8.6a8 8 0 0 0 4.7 1.5V6.9c-.6 0-1.1-.3-1.6-.7z" />
+                </svg>
+              </a>
+            </div>
           </div>
         </div>
       </section>
