@@ -9,7 +9,7 @@ export default function Hero() {
   );
 
   return (
-    <section className="hero" aria-label="Presentación">
+    <section className="hero" aria-label="Presentación de Hollywood Óptica">
       <div className="container hero-grid">
         <div className="hero-content">
           <h1 className="hero-title">
@@ -18,9 +18,10 @@ export default function Hero() {
           </h1>
 
           <p className="hero-description">
-            y la mayor confianza que puedes tener en la Calidad de nuestro
+            Y la mayor confianza que puedes tener en la calidad de nuestro
             trabajo es algo que debe ser una obligación cuando uno tiene un
-            propósito distinto a los demás.
+            propósito distinto a los demás. Conoce nuestros aros, consulta con
+            nuestro optometrista y visita nuestro local.
           </p>
 
           <div className="hero-actions">
@@ -46,7 +47,7 @@ export default function Hero() {
           <div className="hero-frame">
             <img
               src="/hero.png"
-              alt="Lentes de diseño en Hollywood Óptica"
+              alt="Aros y lentes de diseño en Hollywood Óptica"
               className="hero-image"
               loading="eager"
             />
