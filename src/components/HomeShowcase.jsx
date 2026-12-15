@@ -227,7 +227,7 @@ export default function HomeShowcase() {
     <div className="home-showcase">
       {/* 1. Vitrina visual de productos */}
       {products.length > 0 && (
-        <section className="showcase-section">
+        <section className="showcase-section" aria-label="Productos recientes">
           <div className="container">
             <div className="showcase-head">
               <h2 className="showcase-title">Recién llegados</h2>
@@ -256,7 +256,7 @@ export default function HomeShowcase() {
       )}
 
       {/* 2. Bento visual: Promoción + Local */}
-      <section className="showcase-section">
+      <section className="showcase-section" aria-label="Promociones y ubicación">
         <div className="container">
           <div className="visual-bento-grid">
             <Link
@@ -321,7 +321,7 @@ export default function HomeShowcase() {
       </section>
 
       {/* 3. 4 Recomendaciones con 5 estrellas */}
-      <section className="showcase-section">
+      <section className="showcase-section" aria-label="Opiniones de clientes">
         <div className="container">
           <div className="showcase-head">
             <div>
@@ -354,7 +354,7 @@ export default function HomeShowcase() {
       </section>
 
       {/* 4. Redes sociales centradas, sin contenedor y solo con íconos en color oficial */}
-      <section className="showcase-section showcase-section-last">
+      <section className="showcase-section showcase-section-last" aria-label="Redes sociales">
         <div className="container">
           <div className="social-centered">
             <span className="social-eyebrow">Conecta con nosotros</span>
